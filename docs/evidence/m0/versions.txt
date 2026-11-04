@@ -1,0 +1,30 @@
+# OS
+Distributor ID:	Ubuntu
+Description:	Ubuntu 24.04.3 LTS
+Release:	24.04
+Codename:	noble
+
+# Kernel
+Linux yogesh-ZERO-BOOK-13 7.0.0-38-generic #38~24.04.4-Ubuntu SMP PREEMPT_DYNAMIC Mon Sep 14 16:37:11 UTC 2 x86_64 x86_64 x86_64 GNU/Linux
+
+# ROS 2 distribution
+jazzy
+
+# ros2cli
+0.32.6-1noble.20251007.225712
+
+# Gazebo
+8.9.0
+
+# Python
+Python 3.12.3
+
+# Key ROS packages
+ros_gz_sim: 1.0.16-1noble.20251007.231640
+ros_gz_bridge: 1.0.16-1noble.20251007.231205
+nav2_bringup: 1.3.13-1noble.20261006.042503
+slam_toolbox: 2.8.5-1noble.20260915.204151
+ros2_control: 4.48.1-1noble.20261006.040510
+diff_drive_controller: 4.40.1-1noble.20260615.170354
+robot_localization: 3.8.3-1noble.20260615.152020
+tf2_tools: 0.36.14-1noble.20251007.233104

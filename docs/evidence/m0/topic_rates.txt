@@ -1,0 +1,12 @@
+## /clock
+average rate: 93.629
+## /odom
+average rate: 18.001
+## /tf
+average rate: 17.549
+## /joint_state
+average rate: 89.988
+## /scan/front
+average rate: 8.311
+## /imu/data
+average rate: 26.536
