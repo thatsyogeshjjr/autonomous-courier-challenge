@@ -1,0 +1,10 @@
+profile,repetition,expected_path_m,odom_path_m,path_error_pct,expected_yaw_rad,odom_yaw_rad,yaw_error_pct,closure_m,steady_v_error_pct,steady_w_error_pct
+straight,1,1.2,1.1884,0.96,0.0,0.0,nan,1.1884,0.0,nan
+straight,2,1.2,1.1224,6.46,0.0,0.0,nan,1.1224,0.0,nan
+straight,3,1.2,1.1944,0.46,0.0,0.0,nan,1.1944,0.0,nan
+rotate,1,0.0,0.0003,nan,2.0,1.9743,1.28,0.0002,nan,0.0
+rotate,2,0.0,0.0003,nan,2.0,1.9743,1.28,0.0002,nan,0.0
+rotate,3,0.0,0.0003,nan,2.0,1.9643,1.78,0.0002,nan,0.0
+square,1,4.0,4.0277,0.69,6.2832,6.1227,2.55,0.0595,0.0,0.0
+square,2,4.0,4.0307,0.77,6.2832,6.1177,2.63,0.0801,0.0,0.0
+square,3,4.0,4.0367,0.92,6.2832,6.1077,2.79,0.0995,0.0,0.0
