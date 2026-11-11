@@ -28,6 +28,8 @@ setup(
     },
     entry_points={
         'console_scripts': [
+            'wheel_pid = courier_bringup.wheel_pid:main',
+            'square_trajectory = courier_bringup.square_trajectory:main',
         ],
     },
 )
