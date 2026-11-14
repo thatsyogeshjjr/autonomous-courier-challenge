@@ -18,12 +18,13 @@ to match a suggested version.
 
 ## Repository layout
 
-- `docs/`: architecture, milestone gates, and experiment protocol
-- `config/`: controller, SLAM, and Nav2 parameters
+- `docs/`: environment record and one document per milestone (`00`–`07`)
+- `ros2_ws/src/courier_bringup/config/`: bridge, SLAM, Nav2 and mission parameters
+- `ros2_ws/src/courier_bringup/launch/`: launch entry points
 - `worlds/`: Gazebo worlds
 - `maps/`: saved maps
-- `data/raw/`: unmodified trial data
-- `data/processed/`: derived data
+- `data/raw/`: unmodified trial data, one folder per milestone
+- `data/legacy/`: early exploratory artifacts kept for reference
 - `results/`: plots and reports
 - `scripts/`: data collection and analysis helpers
 - `ros2_ws/src/`: ROS 2 packages
@@ -42,5 +43,29 @@ saved. Record failures as well as successes.
 
 ## Initial setup
 
-After sourcing the ROS 2 installation appropriate to this machine:
+Tested on Ubuntu 24.04 with ROS 2 Jazzy and Gazebo Harmonic (exact versions in
+`docs/00_environment.md`). Required Jazzy packages: `ros-jazzy-ros-gz`,
+`ros-jazzy-navigation2`, `ros-jazzy-nav2-bringup`, `ros-jazzy-slam-toolbox`.
+Python analysis uses `numpy`, `matplotlib` and `pyyaml`.
+
+```bash
+source /opt/ros/jazzy/setup.bash
+cd ros2_ws && colcon build --symlink-install && cd ..
+source ros2_ws/install/setup.bash
+```
+
+The world pulls the Tugbot and warehouse models from Gazebo Fuel on first launch,
+so the first start needs network access and can take a minute.
+
+## Launching
+
+One command starts the headless simulator and a stack (run from the repository root):
+
+```bash
+scripts/sim_up.sh bridge    # simulator + Gazebo<->ROS bridge (M0-M2)
+scripts/sim_up.sh mapping   # + SLAM Toolbox (M3 mapping)
+scripts/sim_up.sh nav       # + map server, AMCL, Nav2 on maps/courier_map.yaml (M3)
+```
+
+Inspect the running system with `scripts/inspect_system.sh`.
 

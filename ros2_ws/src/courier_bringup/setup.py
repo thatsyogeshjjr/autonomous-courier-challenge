@@ -19,8 +19,8 @@ setup(
     zip_safe=True,
     maintainer='yogesh',
     maintainer_email='yogeshjajoria2019@gmail.com',
-    description='TODO: Package description',
-    license='TODO: License declaration',
+    description='Bringup, control, mission and experiment nodes for the Autonomous Courier Challenge (Tugbot, Nav2, Gazebo Harmonic)',
+    license='Apache-2.0',
     extras_require={
         'test': [
             'pytest',
