@@ -196,3 +196,15 @@
   gz_type_name: "gz.msgs.Model"
   direction: GZ_TO_ROS
   qos_profile: SENSOR_DATA
+
+# =============================================================
+# GROUND TRUTH (evaluation only, never used by the navigation stack)
+# The Tugbot pose publisher emits the model pose (frame world_demo -> tugbot) and
+# its link poses (tugbot -> tugbot::<link>). The entry with frame_id "world_demo"
+# is the robot's true world pose. Published on its own topic, not /tf, so it
+# cannot leak into localization.
+- ros_topic_name: "/ground_truth/pose"
+  gz_topic_name: "/model/tugbot/pose"
+  ros_type_name: "geometry_msgs/msg/TransformStamped"
+  gz_type_name: "gz.msgs.Pose"
+  direction: GZ_TO_ROS

@@ -61,3 +61,54 @@ result therefore cannot be trusted as-is.
    the stationary localization test.
 
 These issues have to be fixed before M4 (mission manager) can give meaningful results.
+
+## Diagnosis with ground-truth instrumentation (re-test of the baseline)
+
+**Instrumentation added.**
+- The robot's true world pose is bridged from Gazebo (`/model/tugbot/pose`, model entry with
+  frame `world_demo`) to `/ground_truth/pose`. It goes on its own topic, never `/tf`, so it cannot
+  reach the navigation stack.
+- `scripts/localization_test.py` compares the true pose with the estimate Nav2 actually uses, the
+  `map → base_link` transform (AMCL's `map → odom` composed with odometry), at 10 Hz.
+- For each goal, the script first asks the planner for a path and records where that path ends
+  relative to the goal.
+- `scripts/run_m3_localization.sh <label>` runs a 60 s stationary test and the three-goal test
+  from a fresh simulator.
+- Raw data: `data/raw/m3/baseline_*`. Summary: `results/reports/m3_localization_summary.csv`.
+
+**Baseline re-test (unchanged map and parameters):**
+
+| Goal | Plan ends from goal | Nav2 result | True distance to goal | Localization error at end |
+|---|---|---|---|---|
+| (2, 0) | 0.22 m | SUCCEEDED | 0.50 m | 0.04 m |
+| (0, 3) | 0.00 m | SUCCEEDED | 0.65 m | 0.87 m |
+| (−2, −1) | 0.00 m | ABORTED | 4.90 m | 3.79 m |
+
+Stationary test: 568 samples over 60 s, error 0.000 m. This is expected, and it is not evidence that
+localization works. AMCL does not update until the robot moves (`update_min_d` 0.1 m), and
+odometry does not drift at rest.
+
+**Cause of `SUCCEEDED` far from the goal (open problem 2).** There are two separate effects.
+1. **Goal (2, 0).** In the saved map, this goal is an unknown cell 0.22 m from an occupied cell,
+   which is inside the robot's inscribed radius. NavFn (`tolerance: 0.5`) therefore returns a path
+   to the nearest feasible cell instead, which here is 0.22 m short. The controller's goal checker
+   (`xy_goal_tolerance` 0.25) tests the robot against the *end of the path*, not the requested
+   goal. The two allowances add up: 0.22 + 0.25 ≥ 0.46 m. Localization was accurate (0.04 m),
+   so this is a planning/goal-checking effect, not a localization one.
+2. **Goal (0, 3).** The plan reached the goal. The robot stopped where *it believed* it was within
+   tolerance, but the estimate was 0.87 m off. This one is a localization error.
+
+**Cause of the localization error (open problem 1).** The error trace shows the estimate jumping
+0.43 m during the first AMCL update, before the robot has moved, and then diverging once the
+robot leaves the small mapped area. The yaw error reaches 0.8–2.5 rad. Goals (0, 3) and
+(−2, −1) lie in cells that are 100 % unknown within 0.6 m. AMCL's likelihood field has almost
+nothing to match there: the only scan is the 5 m, ±84° front lidar against a map that is 67 %
+unknown. Particles therefore drift with whatever partial match they find. The error does not grow
+with time while the robot is stationary. It grows with distance travelled into unmapped space.
+Odometry drift is not ruled out by this test. M1 compared odometry with *commanded* motion
+(0.5–6.5 % path error, at most 2.8 % yaw error), not with ground truth. The next test therefore
+logs `odom → base_link` against the true pose as well.
+
+**Working hypothesis.** The main cause is the sparse map together with the narrow, short sensor.
+Tuning AMCL first would not address that. The next controlled change is therefore to the sensor
+used for mapping and localization (see the next section).

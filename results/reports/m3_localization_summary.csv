@@ -1,0 +1,3 @@
+tag,config,mode,samples,mean_err_m,max_err_m,std_err_m,goals,succeeded,max_true_dist_m
+baseline_stationary,baseline,stationary,568,0.0000,0.0000,0.0000,0,0,nan
+baseline_goals,baseline,goals,1002,1.8545,6.7826,1.9189,3,2,4.9010
