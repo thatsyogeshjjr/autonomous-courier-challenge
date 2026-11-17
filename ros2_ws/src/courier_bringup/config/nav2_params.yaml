@@ -1,6 +1,8 @@
 # Nav2 + AMCL for the Tugbot on a saved map. Only the nodes the mission uses are configured;
 # everything else keeps the Nav2 Jazzy defaults. Frames: map -> odom -> base_link;
-# the only scan is the front lidar (tugbot/scan_front/scan_front, /scan/front).
+# AMCL matches the 360 degree omni-lidar slice (/scan/omni_2d, frame tugbot/scan_omni/scan_omni);
+# the costmap obstacle layers use the front lidar (/scan/front), mounted low enough to see pallets.
+# AMCL scan choice: docs/04 (front scan 0.108 m mean error vs omni scan 0.045 m).
 #
 # Footprint: a rectangle around the base mesh (x -0.33..0.27, y +/-0.29 m, see
 # docs/04_m3_localization_planning.md) with a 5 cm margin.
@@ -11,10 +13,10 @@ amcl:
     base_frame_id: "base_link"
     global_frame_id: "map"
     odom_frame_id: "odom"
-    scan_topic: "/scan/front"
+    scan_topic: "/scan/omni_2d"
     robot_model_type: "nav2_amcl::DifferentialMotionModel"
     laser_model_type: "likelihood_field"
-    max_beams: 60
+    max_beams: 180
     max_particles: 2000
     min_particles: 500
     alpha1: 0.2
@@ -35,8 +37,8 @@ amcl:
     z_rand: 0.5
     z_max: 0.05
     sigma_hit: 0.2
-    laser_max_range: 5.0
-    laser_min_range: 0.1
+    laser_max_range: 20.0
+    laser_min_range: 0.3
 
 map_server:
   ros__parameters:

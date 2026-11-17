@@ -13,7 +13,8 @@ setup(
             ['resource/' + package_name]),
         ('share/' + package_name, ['package.xml']),
         (os.path.join('share', package_name), glob('launch/*.launch.py')),
-        (os.path.join('share', package_name), glob('config/*.yaml'))
+        (os.path.join('share', package_name), glob('config/*.yaml')),
+        (os.path.join('share', package_name), glob('config/*.rviz'))
     ],
     install_requires=['setuptools'],
     zip_safe=True,
@@ -30,6 +31,7 @@ setup(
         'console_scripts': [
             'wheel_pid = courier_bringup.wheel_pid:main',
             'square_trajectory = courier_bringup.square_trajectory:main',
+            'cloud_to_scan = courier_bringup.cloud_to_scan:main',
         ],
     },
 )

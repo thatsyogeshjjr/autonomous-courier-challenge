@@ -76,11 +76,14 @@ class GroundTruth:
 
     def __init__(self, node, topic='/ground_truth/pose'):
         from geometry_msgs.msg import TransformStamped
-        from rclpy.qos import qos_profile_sensor_data
+        from rclpy.qos import HistoryPolicy, QoSProfile, ReliabilityPolicy
         self.pose = None  # (x, y, yaw) in map frame
         self.stamp = None
-        # Best-effort subscription is compatible with both reliable and best-effort publishers.
-        node.create_subscription(TransformStamped, topic, self._on_pose, qos_profile_sensor_data)
+        # The topic carries a burst of link poses per update, and only one of them is the model
+        # pose; a deep queue is needed so the model pose is not dropped. Best effort is
+        # compatible with both reliable and best-effort publishers.
+        qos = QoSProfile(depth=200, history=HistoryPolicy.KEEP_LAST, reliability=ReliabilityPolicy.BEST_EFFORT)
+        node.create_subscription(TransformStamped, topic, self._on_pose, qos)
 
     def _on_pose(self, msg):
         # Link poses (tugbot -> tugbot::<link>) share the topic; keep only the model pose.

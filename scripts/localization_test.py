@@ -61,14 +61,23 @@ class LocTest(Node):
         self.trace_f = open(os.path.join(RAW_DIR, f'{tag}_trace.csv'), 'w', newline='', buffering=1)
         self.trace = csv.writer(self.trace_f)
         self.trace.writerow(['t_s', 'phase', 'amcl_x', 'amcl_y', 'amcl_yaw', 'true_x', 'true_y',
-                             'true_yaw', 'err_xy_m', 'err_yaw_rad'])
+                             'true_yaw', 'err_xy_m', 'err_yaw_rad', 'odom_x', 'odom_y', 'odom_err_xy_m'])
         self.errors = []
         self.phase = 'init'
 
     @property
     def amcl(self):
+        return self._pose_in('map')
+
+    @property
+    def odom(self):
+        # odom -> base_link from the DiffDrive plugin. The odom origin is the start pose, which is
+        # also the map origin, so this is directly comparable with the true pose in the map frame.
+        return self._pose_in('odom')
+
+    def _pose_in(self, frame):
         try:
-            t = self.tf_buffer.lookup_transform('map', 'base_link', Time())
+            t = self.tf_buffer.lookup_transform(frame, 'base_link', Time())
         except Exception:
             return None
         q = t.transform.rotation
@@ -95,7 +104,9 @@ class LocTest(Node):
         err = distance(a, g)
         eyaw = wrap_angle(a[2] - g[2])
         self.errors.append(err)
-        self.trace.writerow([f'{self.now():.2f}', self.phase, *(f'{v:.4f}' for v in (*a, *g, err, eyaw))])
+        o = self.odom or (math.nan,) * 3
+        self.trace.writerow([f'{self.now():.2f}', self.phase,
+                             *(f'{v:.4f}' for v in (*a, *g, err, eyaw, o[0], o[1], distance(o, g)))])
 
     def wait_ready(self):
         while rclpy.ok() and (self.now() == 0.0 or self.amcl is None or self.gt.pose is None):

@@ -76,39 +76,112 @@ These issues have to be fixed before M4 (mission manager) can give meaningful re
   from a fresh simulator.
 - Raw data: `data/raw/m3/baseline_*`. Summary: `results/reports/m3_localization_summary.csv`.
 
-**Baseline re-test (unchanged map and parameters):**
+**Measurement bug found and fixed.** The first version of this test received the model pose only
+about every 0.75 s, against the 20 Hz publish rate. Each Gazebo update is a burst of about 15 link
+poses on the same topic, and the default bridge and subscriber queues dropped most model entries.
+The stale truth showed up as spurious error while driving: an apparent 0.43 m jump "before the
+robot moved", and a mean error inflated by about 0.15 m. Deep queues on the bridge
+(`subscriber_queue`/`publisher_queue` 200) and in `GroundTruth` restore 20 Hz (199 distinct
+updates in 9.9 s). All tables below were re-measured after the fix. Values taken at the end of a
+goal, after a 1 s stop, did not change materially.
+
+**Baseline re-test (front-scan map `maps/courier_map_front_scan.yaml`, AMCL on the front scan):**
 
 | Goal | Plan ends from goal | Nav2 result | True distance to goal | Localization error at end |
 |---|---|---|---|---|
-| (2, 0) | 0.22 m | SUCCEEDED | 0.50 m | 0.04 m |
-| (0, 3) | 0.00 m | SUCCEEDED | 0.65 m | 0.87 m |
-| (−2, −1) | 0.00 m | ABORTED | 4.90 m | 3.79 m |
+| (2, 0) | 0.22 m | SUCCEEDED | 0.46 m | 0.03 m |
+| (0, 3) | 0.00 m | ABORTED | 0.82 m | 0.40 m |
+| (−2, −1) | 0.25 m | ABORTED | 4.58 m | 0.90 m (peak 7.08 m during the attempt) |
 
-Stationary test: 568 samples over 60 s, error 0.000 m. This is expected, and it is not evidence that
+Stationary test: 569 samples over 60 s, error 0.000 m. This is expected, and it is not evidence that
 localization works. AMCL does not update until the robot moves (`update_min_d` 0.1 m), and
-odometry does not drift at rest.
+odometry does not drift at rest. The meaningful stationary checks are the end-of-goal measurements,
+taken after the robot has stopped (see the per-goal tables).
 
-**Cause of `SUCCEEDED` far from the goal (open problem 2).** There are two separate effects.
-1. **Goal (2, 0).** In the saved map, this goal is an unknown cell 0.22 m from an occupied cell,
-   which is inside the robot's inscribed radius. NavFn (`tolerance: 0.5`) therefore returns a path
-   to the nearest feasible cell instead, which here is 0.22 m short. The controller's goal checker
-   (`xy_goal_tolerance` 0.25) tests the robot against the *end of the path*, not the requested
-   goal. The two allowances add up: 0.22 + 0.25 ≥ 0.46 m. Localization was accurate (0.04 m),
-   so this is a planning/goal-checking effect, not a localization one.
-2. **Goal (0, 3).** The plan reached the goal. The robot stopped where *it believed* it was within
-   tolerance, but the estimate was 0.87 m off. This one is a localization error.
+**Cause of `SUCCEEDED` far from the goal (open problem 2).** Goal (2, 0) is, in the front-scan
+map, an unknown cell 0.22 m from an occupied cell. That is inside the robot's inscribed radius.
+NavFn (`tolerance: 0.5`) therefore returns a path to the nearest feasible cell, 0.22 m short. The
+controller's goal checker (`xy_goal_tolerance` 0.25) tests the robot against the *end of the
+path*, not the requested goal, so the two allowances add up (0.22 + 0.25 ≥ 0.46 m). Localization
+was accurate here (0.03 m), so this is a planning and goal-checking effect. Remedies: choose goals
+in known free space, and have the mission manager check the reached position independently. The
+mission manager does this, with ground truth for evaluation.
 
-**Cause of the localization error (open problem 1).** The error trace shows the estimate jumping
-0.43 m during the first AMCL update, before the robot has moved, and then diverging once the
-robot leaves the small mapped area. The yaw error reaches 0.8–2.5 rad. Goals (0, 3) and
-(−2, −1) lie in cells that are 100 % unknown within 0.6 m. AMCL's likelihood field has almost
-nothing to match there: the only scan is the 5 m, ±84° front lidar against a map that is 67 %
-unknown. Particles therefore drift with whatever partial match they find. The error does not grow
-with time while the robot is stationary. It grows with distance travelled into unmapped space.
-Odometry drift is not ruled out by this test. M1 compared odometry with *commanded* motion
-(0.5–6.5 % path error, at most 2.8 % yaw error), not with ground truth. The next test therefore
-logs `odom → base_link` against the true pose as well.
+**Cause of the localization error (open problem 1).** The estimate tracks the truth within 0.03 m
+on the first leg, which runs through mapped space. It diverges on the leg towards (0, 3): 1.1 m at
+t = 97 s, then 5–7 m with a yaw error of 2–3 rad. Over the same period, odometry alone is off by
+only 0.36–0.59 m. **AMCL is making the estimate worse than dead reckoning.** It matches the
+5 m, ±84° front scan against a map that is 67 % unknown and finds false matches. Goals (0, 3) and
+(−2, −1) lie in cells that are 100 % unknown within 0.6 m.
 
-**Working hypothesis.** The main cause is the sparse map together with the narrow, short sensor.
-Tuning AMCL first would not address that. The next controlled change is therefore to the sensor
-used for mapping and localization (see the next section).
+**Hypothesis.** The cause is the sparse map together with the narrow, short sensor, not the AMCL
+noise parameters. Tuning AMCL first would not address it. The next controlled change is the
+sensor used for mapping and localization.
+
+## Change 1: map from a 360° scan
+
+The Tugbot also carries a 16-layer omni lidar (±15° vertical, 100 m range, 0.53 m above the floor).
+`courier_bringup/cloud_to_scan.py` flattens its point cloud into a planar 360° scan,
+`/scan/omni_2d`:
+- It keeps returns 0.18–0.83 m above the floor.
+- It takes the nearest return in each 0.5° bin.
+- It drops returns that land on the robot body.
+- It caps the range at 20 m.
+
+Check against the front lidar on shared bearings: 1.75 / 1.75 m, 3.68 / 3.68 m, 2.15 / 2.16 m,
+3.56 / 3.59 m. The omni slice also returned 11.7 m straight ahead, where the front lidar returned
+nothing (beyond 5 m).
+
+`launch/sensors.launch.py` now groups the bridge, both lidar static transforms and
+`cloud_to_scan`; the mapping and nav launches include it. SLAM Toolbox uses `/scan/omni_2d` with
+`max_laser_range` 20 m; everything else is unchanged.
+
+Mapping run: `scripts/run_m3_mapping.sh omni_seed1 600 1`. It uses the same reactive explorer, now
+with seed 1, for 600 s of simulated time from a fresh simulator.
+
+| Map | Scan | Free area | Occupied area | Known cells | SLAM pose error at end |
+|---|---|---|---|---|---|
+| `courier_map_front_scan` (old) | front, 5 m, ±84° | 227 m² | 9.6 m² | 32.8 % | not measured |
+| `courier_map` (new) | omni slice, 20 m, 360° | 704 m² | 27.9 m² | 53.7 % | 0.0075 m after 600 s |
+
+The known-cell percentage depends on the map's bounding box, so free area is the better coverage
+measure: it is 3.1× larger. The new map shows the warehouse walls, both shelf rows and the large
+shelves to the south (`results/plots/m3_maps.png`). The SLAM pose agrees with ground truth to
+7.5 mm at the end of the run, so the map is geometrically consistent with the world. Data:
+`results/reports/m3_map_coverage.csv`.
+
+Side effect: camera images and the unused point clouds are now `lazy` in the bridge (bridged
+only while something subscribes). Bridge CPU use fell from 73 % to 13 % of a core (`top`, nav
+stack running), which speeds up the simulation.
+
+## Change 2: AMCL on the 360° scan
+
+Two runs on the new map, each from a fresh simulator, with the same six goals (the M4 route,
+`config/waypoints.yaml`). The only difference between them is AMCL's scan
+(`config/m3_variants/amcl_front_scan.yaml` vs `amcl_omni_scan.yaml`). `max_beams` was scaled with
+the field of view (60 over 168° vs 180 over 360°) to keep a similar beam density.
+
+| Configuration | Samples | Mean loc. error | 95th pct | Max | Max odometry error | Goals succeeded | Max true goal distance |
+|---|---|---|---|---|---|---|---|
+| old map, AMCL front scan (baseline, 3 goals) | 827 | 2.280 m | 6.868 m | 7.084 m | 0.719 m | 1/3 | 0.463 m |
+| new map, AMCL front scan | 2388 | 0.108 m | 0.210 m | 0.399 m | 3.386 m | 6/6 | 0.311 m |
+| new map, AMCL omni scan | 2207 | 0.045 m | 0.106 m | 0.224 m | 3.038 m | 6/6 | 0.248 m |
+
+The baseline row uses a different map and different goals. It shows the starting point and is not
+a controlled comparison; the last two rows are.
+
+- **The map was the dominant cause.** With the new map, even the front-scan AMCL reaches all six
+  goals, and its error falls by a factor of about 20.
+- **The 360° scan halves the remaining error** (mean 0.108 → 0.045 m, max 0.40 → 0.22 m). The
+  extra beams to the sides and rear constrain the pose along the aisles, where the front scan
+  sees few features.
+- **Odometry alone is not good enough** for the 55 m route. The DiffDrive odometry drifts up to
+  3.0–3.4 m from the truth, while AMCL keeps the estimate within 0.22 m. This also answers the
+  M1 question: odometry matches the commanded motion, but over long routes it drifts from the
+  true motion.
+- With this configuration, every goal ended 0.12–0.25 m from the goal: the 0.25 m goal tolerance
+  plus a few centimetres of localization error.
+
+`config/nav2_params.yaml` now uses the omni scan for AMCL. Per-goal tables and the error plot:
+`results/reports/m3_localization_table.md` and `results/plots/m3_localization_error.png`, which
+are regenerated by `scripts/analyze_m3.py`.

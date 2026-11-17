@@ -1,5 +1,7 @@
 # SLAM Toolbox, online asynchronous mapping for the Tugbot.
-# Frames: map (SLAM) -> odom (Gazebo DiffDrive) -> base_link -> tugbot/scan_front/scan_front.
+# Frames: map (SLAM) -> odom (Gazebo DiffDrive) -> base_link -> tugbot/scan_omni/scan_omni.
+# Scan: the omni lidar flattened to 360 degrees by cloud_to_scan (/scan/omni_2d). The front
+# lidar alone (5 m, +/-84 deg) left 67 % of the first map unknown; see docs/04.
 slam_toolbox:
   ros__parameters:
     use_sim_time: true
@@ -14,7 +16,7 @@ slam_toolbox:
     odom_frame: odom
     map_frame: map
     base_frame: base_link
-    scan_topic: /scan/front
+    scan_topic: /scan/omni_2d
     mode: mapping
 
     debug_logging: false
@@ -22,7 +24,7 @@ slam_toolbox:
     transform_publish_period: 0.02
     map_update_interval: 2.0
     resolution: 0.05
-    max_laser_range: 5.0  # Tugbot front lidar range (scan_front in model.sdf)
+    max_laser_range: 20.0  # cloud_to_scan range_max
     minimum_time_interval: 0.5
     transform_timeout: 0.2
     tf_buffer_duration: 30.0

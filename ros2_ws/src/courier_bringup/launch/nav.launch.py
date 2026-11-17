@@ -1,6 +1,6 @@
 """M3 localization and navigation on a saved map.
 
-Brings up the Gazebo bridge, the static lidar transform, Nav2's map server and AMCL
+Brings up the robot interfaces (sensors.launch.py), Nav2's map server and AMCL
 localization on maps/courier_map.yaml, and the Nav2 navigation stack configured by
 nav2_params.yaml. Run the simulator first (worlds/tugbot_warehouse_m1.sdf), from the repository root.
 """
@@ -10,6 +10,7 @@ import os
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
+from launch.conditions import IfCondition
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
@@ -23,20 +24,8 @@ def generate_launch_description():
     map_yaml = LaunchConfiguration('map')
     params_file = LaunchConfiguration('params_file')
 
-    bridge = IncludeLaunchDescription(
-        PythonLaunchDescriptionSource(os.path.join(share, 'bridge.launch.py'))
-    )
-
-    lidar_tf = Node(
-        package='tf2_ros',
-        executable='static_transform_publisher',
-        name='base_to_front_lidar',
-        arguments=[
-            '--x', '0.221', '--y', '0.0', '--z', '0.1404',
-            '--roll', '0.0', '--pitch', '0.0', '--yaw', '0.0',
-            '--frame-id', 'base_link', '--child-frame-id', 'tugbot/scan_front/scan_front',
-        ],
-        parameters=[{'use_sim_time': True}],
+    sensors = IncludeLaunchDescription(
+        PythonLaunchDescriptionSource(os.path.join(share, 'sensors.launch.py'))
     )
 
     # map_server reads its map from yaml_filename in the parameters; write the map path there.
@@ -93,8 +82,12 @@ def generate_launch_description():
         DeclareLaunchArgument('map', default_value=os.path.abspath('maps/courier_map.yaml'),
                               description='Saved map; default assumes launch from the repository root'),
         DeclareLaunchArgument('params_file', default_value=os.path.join(share, 'nav2_params.yaml')),
-        bridge,
-        lidar_tf,
+        DeclareLaunchArgument('rviz', default_value='false',
+                              description='Start RViz with config/nav.rviz (map, pose, scans, plans, costmaps)'),
+        sensors,
         localization,
         *navigation_nodes,
+        Node(package='rviz2', executable='rviz2', name='rviz2', output='log',
+             arguments=['-d', os.path.join(share, 'nav.rviz')],
+             parameters=[{'use_sim_time': True}], condition=IfCondition(LaunchConfiguration('rviz'))),
     ])

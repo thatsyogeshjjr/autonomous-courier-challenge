@@ -1,3 +1,8 @@
 tag,config,mode,samples,mean_err_m,max_err_m,std_err_m,goals,succeeded,max_true_dist_m
-baseline_stationary,baseline,stationary,568,0.0000,0.0000,0.0000,0,0,nan
-baseline_goals,baseline,goals,1002,1.8545,6.7826,1.9189,3,2,4.9010
+map_omni_seed1_endpose,slam_omni_seed1,stationary,49,0.0075,0.0075,0.0000,0,0,nan
+baseline_stationary,baseline,stationary,569,0.0000,0.0000,0.0000,0,0,nan
+baseline_goals,baseline,goals,827,2.2801,7.0841,2.4057,3,1,4.5750
+newmap_amcl_front_scan_stationary,newmap_amcl_front_scan,stationary,569,0.0000,0.0000,0.0000,0,0,nan
+newmap_amcl_front_scan_goals,newmap_amcl_front_scan,goals,2388,0.1076,0.3991,0.0615,6,6,0.3110
+newmap_amcl_omni_scan_stationary,newmap_amcl_omni_scan,stationary,569,0.0000,0.0000,0.0000,0,0,nan
+newmap_amcl_omni_scan_goals,newmap_amcl_omni_scan,goals,2207,0.0449,0.2237,0.0340,6,6,0.2476

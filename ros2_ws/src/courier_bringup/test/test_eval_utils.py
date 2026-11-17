@@ -57,3 +57,18 @@ def test_body_clearance():
     assert math.isclose(body_clearance(pts), 0.951)
     assert body_clearance([]) == math.inf
 
+
+def test_cloud_flatten():
+    import numpy as np
+    from courier_bringup.cloud_to_scan import flatten
+    pts = np.array([
+        [2.0, 0.0, 0.0],     # ahead, kept
+        [3.0, 0.0, 0.1],     # same bearing, farther: min keeps 2.0
+        [0.0, 5.0, -0.5],    # below the band (floor): dropped
+        [0.1, 0.0, 0.0],     # on the robot body: dropped
+        [-4.0, 0.0, 0.2],    # behind, kept
+    ])
+    out = flatten(pts, -0.35, 0.30, 0.05, 20.0, 360)
+    assert np.isclose(out[180], 2.0)          # bearing 0 -> bin 180 of 360 from -pi
+    assert np.isclose(out[0], 4.0) or np.isclose(out[359], 4.0)
+    assert np.isinf(out).sum() == 358
