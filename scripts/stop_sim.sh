@@ -7,7 +7,7 @@ pkill -f "ros2 launch courier_bringup" 2>/dev/null || true
 pkill -f "__node:=tugbot_bridge" 2>/dev/null || true
 for exe in amcl map_server controller_server planner_server behavior_server bt_navigator \
            collision_monitor lifecycle_manager static_transform_publisher async_slam_toolbox_node \
-           mission_manager; do
+           mission_manager cloud_to_scan rviz2 wheel_pid; do
   pkill -f "lib/[a-z0-9_]*/$exe" 2>/dev/null || true
 done
 sleep 3

@@ -1,0 +1,9 @@
+quantity,measured,expected,pass
+spawn_ok,True,True,1
+front_range_before_m,inf,longer than the box distance or inf,1
+front_range_after_m,1.129004716873169,1.129,1
+omni_range_after_m,1.5346622467041016,1.536,1
+local_costmap_value_at_face,100,100,1
+global_costmap_value_at_face,100,100,1
+path_min_dist_to_box_before_m,0.015,< 0.25 (straight line),1
+path_min_dist_to_box_after_m,0.78,>= 0.65 (half box + robot radius 0.4),1

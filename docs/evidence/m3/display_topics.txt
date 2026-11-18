@@ -1,0 +1,8 @@
+/map no new messages in 6 s (latched or event-driven)
+/global_costmap/costmap no new messages in 6 s (latched or event-driven)
+/local_costmap/costmap_updates no new messages in 6 s (latched or event-driven)
+/scan/front average rate: 11.250
+/scan/omni_2d average rate: 65.351
+/plan no new messages in 6 s (latched or event-driven)
+/particle_cloud no new messages in 6 s (latched or event-driven)
+/amcl_pose no new messages in 6 s (latched or event-driven)
