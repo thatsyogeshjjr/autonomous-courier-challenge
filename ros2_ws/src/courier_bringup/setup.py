@@ -32,6 +32,7 @@ setup(
             'wheel_pid = courier_bringup.wheel_pid:main',
             'square_trajectory = courier_bringup.square_trajectory:main',
             'cloud_to_scan = courier_bringup.cloud_to_scan:main',
+            'mission_manager = courier_bringup.mission_manager:main',
         ],
     },
 )
