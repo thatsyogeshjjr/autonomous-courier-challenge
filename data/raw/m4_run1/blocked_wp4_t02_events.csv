@@ -1,0 +1,55 @@
+t_s,state,goal,event,detail
+0.00,SENDING,0,goal_sent,"(6.00, -2.00) attempt 1"
+0.03,ACTIVE,0,goal_accepted,
+23.83,ACTIVE,0,goal_succeeded,true distance to goal 0.211 m
+23.83,SENDING,1,goal_sent,"(8.00, 4.00) attempt 1"
+23.83,ACTIVE,1,goal_accepted,
+47.92,ACTIVE,1,goal_succeeded,true distance to goal 0.231 m
+47.92,SENDING,2,goal_sent,"(-3.00, 6.00) attempt 1"
+47.92,ACTIVE,2,goal_accepted,
+89.51,ACTIVE,2,goal_succeeded,true distance to goal 0.163 m
+89.51,SENDING,3,goal_sent,"(-12.00, 6.00) attempt 1"
+89.51,ACTIVE,3,goal_accepted,
+188.51,ACTIVE,3,collision,clearance 0.011 m
+188.71,ACTIVE,3,collision,clearance 0.000 m
+188.91,ACTIVE,3,collision,clearance 0.000 m
+189.11,ACTIVE,3,collision,clearance 0.000 m
+189.31,ACTIVE,3,collision,clearance 0.000 m
+189.51,ACTIVE,3,collision,clearance 0.000 m
+189.71,ACTIVE,3,collision,clearance 0.000 m
+189.91,ACTIVE,3,collision,clearance 0.000 m
+190.11,ACTIVE,3,collision,clearance 0.000 m
+190.31,ACTIVE,3,collision,clearance 0.000 m
+190.51,ACTIVE,3,collision,clearance 0.000 m
+190.71,ACTIVE,3,collision,clearance 0.000 m
+190.91,ACTIVE,3,collision,clearance 0.000 m
+191.11,ACTIVE,3,collision,clearance 0.000 m
+191.31,ACTIVE,3,collision,clearance 0.000 m
+191.51,ACTIVE,3,collision,clearance 0.000 m
+191.71,ACTIVE,3,collision,clearance 0.000 m
+191.91,ACTIVE,3,collision,clearance 0.000 m
+192.11,ACTIVE,3,collision,clearance 0.000 m
+192.31,ACTIVE,3,collision,clearance 0.000 m
+192.51,ACTIVE,3,collision,clearance 0.000 m
+192.71,ACTIVE,3,collision,clearance 0.000 m
+192.91,ACTIVE,3,collision,clearance 0.000 m
+193.11,ACTIVE,3,collision,clearance 0.000 m
+193.31,ACTIVE,3,collision,clearance 0.000 m
+193.51,ACTIVE,3,collision,clearance 0.000 m
+193.71,ACTIVE,3,collision,clearance 0.000 m
+193.91,ACTIVE,3,collision,clearance 0.000 m
+194.11,ACTIVE,3,collision,clearance 0.000 m
+194.31,ACTIVE,3,collision,clearance 0.007 m
+202.86,ACTIVE,3,goal_aborted,
+202.86,RETRYING,3,recovery,clear costmaps and re-send goal
+202.86,SENDING,3,goal_sent,"(-12.00, 6.00) attempt 2"
+202.86,ACTIVE,3,goal_accepted,
+295.92,ACTIVE,3,goal_aborted,
+295.92,ACTIVE,3,skip_goal,continuing with next waypoint
+295.92,SENDING,4,goal_sent,"(-6.00, -1.00) attempt 1"
+295.92,ACTIVE,4,goal_accepted,
+357.20,ACTIVE,4,goal_succeeded,true distance to goal 0.110 m
+357.20,SENDING,5,goal_sent,"(0.00, -5.00) attempt 1"
+357.21,ACTIVE,5,goal_accepted,
+391.80,ACTIVE,5,goal_succeeded,true distance to goal 0.109 m
+391.80,DONE,6,mission_done,5/6 reached

@@ -1,0 +1,10 @@
+# M4 failure test: the baseline route with waypoint 3 replaced by a goal outside the
+# warehouse walls (map x -25 is beyond the west wall at about x -18). The planner cannot
+# reach it; the mission manager must retry once, record the failure, and continue.
+waypoints:
+  - {x: 6.0, y: -2.0, yaw: 0.0}
+  - {x: 8.0, y: 4.0, yaw: 1.57}
+  - {x: -25.0, y: 6.0, yaw: 3.14}   # unreachable
+  - {x: -12.0, y: 6.0, yaw: 3.14}
+  - {x: -6.0, y: -1.0, yaw: 0.0}
+  - {x: 0.0, y: -5.0, yaw: 0.0}

@@ -1,0 +1,23 @@
+# Obstacle sets for scripts/spawn_obstacles.py, map frame (x, y = box centre; sx, sy = size, m).
+# Boxes are 0.6 m tall, static, and not in the saved map.
+
+# M4 obstacle response: one box on the straight line between waypoints 1 (6, -2) and 2 (8, 4).
+route_block:
+  - {x: 7.0, y: 1.0, sx: 0.6, sy: 0.6}
+
+# M4 failure test: waypoint 4 (-12, 6) walled in on all four sides (closed 2.4 m square).
+ring_wp4:
+  - {x: -12.0, y: 7.2, sx: 2.8, sy: 0.4}
+  - {x: -12.0, y: 4.8, sx: 2.8, sy: 0.4}
+  - {x: -13.2, y: 6.0, sx: 0.4, sy: 2.8}
+  - {x: -10.8, y: 6.0, sx: 0.4, sy: 2.8}
+
+# M5 test E (obstacle density): boxes on route legs, pre-spawned before the mission.
+density_2:
+  - {x: 7.0, y: 1.0, sx: 0.6, sy: 0.6}
+  - {x: -7.5, y: 6.0, sx: 0.6, sy: 0.6}
+density_4:
+  - {x: 7.0, y: 1.0, sx: 0.6, sy: 0.6}
+  - {x: -7.5, y: 6.0, sx: 0.6, sy: 0.6}
+  - {x: -9.0, y: 2.5, sx: 0.6, sy: 0.6}
+  - {x: -3.0, y: -3.0, sx: 0.6, sy: 0.6}

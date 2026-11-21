@@ -1,0 +1,25 @@
+t_s,state,goal,event,detail
+0.00,SENDING,0,goal_sent,"(6.00, -2.00) attempt 1"
+0.02,ACTIVE,0,goal_accepted,
+24.07,ACTIVE,0,goal_succeeded,true distance to goal 0.231 m
+24.07,SENDING,1,goal_sent,"(8.00, 4.00) attempt 1"
+24.07,ACTIVE,1,goal_accepted,
+48.11,ACTIVE,1,goal_succeeded,true distance to goal 0.217 m
+48.11,SENDING,2,goal_sent,"(-25.00, 6.00) attempt 1"
+48.11,ACTIVE,2,goal_accepted,
+48.14,ACTIVE,2,goal_aborted,
+48.14,RETRYING,2,recovery,clear costmaps and re-send goal
+48.14,SENDING,2,goal_sent,"(-25.00, 6.00) attempt 2"
+48.15,ACTIVE,2,goal_accepted,
+48.81,ACTIVE,2,goal_aborted,
+48.81,ACTIVE,2,skip_goal,continuing with next waypoint
+48.81,SENDING,3,goal_sent,"(-12.00, 6.00) attempt 1"
+48.82,ACTIVE,3,goal_accepted,
+120.39,ACTIVE,3,goal_succeeded,true distance to goal 0.253 m
+120.39,SENDING,4,goal_sent,"(-6.00, -1.00) attempt 1"
+120.39,ACTIVE,4,goal_accepted,
+159.07,ACTIVE,4,goal_succeeded,true distance to goal 0.196 m
+159.07,SENDING,5,goal_sent,"(0.00, -5.00) attempt 1"
+159.07,ACTIVE,5,goal_accepted,
+200.00,ACTIVE,5,goal_succeeded,true distance to goal 0.156 m
+200.00,DONE,6,mission_done,5/6 reached
