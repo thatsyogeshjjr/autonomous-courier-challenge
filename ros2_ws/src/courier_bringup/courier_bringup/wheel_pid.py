@@ -31,13 +31,15 @@ class WheelPid(Node):
         self.declare_parameter('kd', 0.0)
         self.declare_parameter('output_limit', 3.0)  # rad/s correction bound per wheel
         self.declare_parameter('log_path', '')
+        self.declare_parameter('anti_windup', True)
 
         kp = self.get_parameter('kp').value
         ki = self.get_parameter('ki').value
         kd = self.get_parameter('kd').value
         limit = self.get_parameter('output_limit').value
-        self.left = PID(kp, ki, kd, -limit, limit)
-        self.right = PID(kp, ki, kd, -limit, limit)
+        aw = self.get_parameter('anti_windup').value
+        self.left = PID(kp, ki, kd, -limit, limit, anti_windup=aw)
+        self.right = PID(kp, ki, kd, -limit, limit, anti_windup=aw)
 
         self.ref_left = 0.0
         self.ref_right = 0.0

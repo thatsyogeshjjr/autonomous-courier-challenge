@@ -7,12 +7,14 @@ The control law is
 
 clipped to [out_min, out_max]. Anti-windup is conditional integration: the
 integral does not accumulate while the output is saturated and the error would
-push it further into saturation.
+push it further into saturation. It can be disabled (anti_windup=False) to
+measure the windup it prevents.
 """
 
 
 class PID:
-    def __init__(self, kp, ki=0.0, kd=0.0, out_min=float('-inf'), out_max=float('inf')):
+    def __init__(self, kp, ki=0.0, kd=0.0, out_min=float('-inf'), out_max=float('inf'),
+                 anti_windup=True):
         if out_min > out_max:
             raise ValueError('out_min must not exceed out_max')
         self.kp = kp
@@ -20,6 +22,7 @@ class PID:
         self.kd = kd
         self.out_min = out_min
         self.out_max = out_max
+        self.anti_windup = anti_windup
         self.integral = 0.0
         self.prev_error = None
 
@@ -46,7 +49,7 @@ class PID:
         # and the error pushes it further into saturation.
         saturated_high = unclamped > self.out_max and error > 0.0
         saturated_low = unclamped < self.out_min and error < 0.0
-        if not (saturated_high or saturated_low):
+        if not self.anti_windup or not (saturated_high or saturated_low):
             self.integral += error * dt
             output = min(max(p_term + self.ki * self.integral + d_term, self.out_min), self.out_max)
 

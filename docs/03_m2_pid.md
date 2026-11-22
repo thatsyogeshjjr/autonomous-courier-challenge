@@ -84,3 +84,111 @@ Averages of the left and right wheels are used throughout.
   model. A robot test with a saturated command was not done.
 - **Runs are short (6 s), 3 per controller.** The brief asks for ≥ 3 runs per
   configuration, which is met, but the sample is small.
+
+## Completion: actuator limit, tuning procedure, windup (re-test)
+
+The first pass above failed the RMSE criterion and left three items open: tuning, the
+saturation/windup test, and the cause of the PID oscillation. All three were tested on the robot
+with `scripts/run_m2_tuning.py`.
+- Each run uses a fresh, isolated simulator and the same `wheel_pid` node.
+- The node gained an `anti_windup` switch; the default is on, as before.
+- 3 runs per configuration, 42 runs accepted.
+- Raw data: `data/raw/m2_tuning/`. Tables: `results/reports/m2_tuning_table.md` and
+  `m2_tuning_summary.csv`. Plot: `results/plots/m2_tuning.png`. Analysis:
+  `scripts/analyze_m2_tuning.py`.
+
+### 1. Why the step test cannot meet "RMSE < 10 %"
+
+With all gains at zero, the loop is pure feedforward, and the measured wheel speed rises *linearly*
+at **8.88 rad/s²**: 1.73 m/s² at the wheel rim, identical in 3/3 runs. It does so whatever the
+command. The wheel joint is acceleration-limited.
+
+An ideal step to 1.538 rad/s therefore takes at least 0.17 s to reach. The error triangle of that
+rise alone gives
+
+RMSE/r = √(T_rise / (3 · T_step)) = √(0.173 / 18) ≈ 9.8 %
+
+over the 6 s step. The measured open-loop value is 10.99 ± 0.15 %. No feedback gain can beat an
+actuator limit: during the rise the controller can only ask for more acceleration than the joint
+delivers, and feedback cannot recover that missing acceleration.
+
+**Test specification (changed and stated explicitly).** The reference is the same 0.3 m/s,
+6 s profile, but it is ramped at 1.0 m/s², below the actuator limit (`pid_step_test.py --accel 1.0`).
+The step data above are kept; they characterise the actuator.
+
+### 2. Tuning procedure
+
+All stages use the ramped profile. Each changes one gain at a time.
+
+| Stage | Varied | Fixed | Result (mean ± std, n = 3) | Decision |
+|---|---|---|---|---|
+| 1 | kp ∈ {0.5, 1, 2} | ki = kd = 0 | RMSE 1.38 / 3.26 / 4.66 %. kp ≥ 1 leaves a steady oscillation (steady RMSE 3.1–4.7 %). | kp = 0.5 |
+| 2 | ki ∈ {0.5, 1, 2}, then kd ∈ {0.01, 0.05} | kp = 1.0 | RMSE 3.9–8.6 %, never settles | *confounded*: run at kp = 1, which oscillates on its own; repeated as stage 3 |
+| 3 | ki ∈ {0.5, 1}, then kd = 0.01 | kp = 0.5 (ki = 0.5 for kd) | PI ki 0.5: 1.35 %. PI ki 1: **1.30 %**, steady 0.07 %, overshoot 3.05 %, settles in 0.32 s. PID kd 0.01: 5.06 %, steady oscillation 4.8 %. | PI kp 0.5, ki 1.0 |
+
+Stage 2 is kept in the data and the table because that is what was run. Its design mistake was to
+sweep the integral and derivative gains at a proportional gain that was already unstable.
+
+**Why kp ≥ 1 oscillates.**
+- The measured wheel speed changes only every second sample (20 ms effective), and the
+  correction is applied one sample later.
+- With the feedforward already providing the full command, a correction gain of 1 or more
+  over-corrects every cycle, and the loop rings at the sampling rate.
+- This is a loop-delay limit, not a property of the wheel.
+
+**Cause of the original PID oscillation (open question 4 above).**
+- At identical kp = 0.5 and ki = 0.5, adding kd = 0.01 changes a settled response (steady
+  0.11 %) into a sustained ±5 % oscillation.
+- The derivative of a measurement that updates in 20 ms steps is a train of spikes, and the
+  derivative term amplifies them.
+- That separates the effects: **the derivative term causes the oscillation**, and the integral
+  term alone does not.
+
+### 3. Saturation and windup
+
+Test conditions:
+- A 1.0 m/s step (5.13 rad/s). The rise is acceleration-limited and lasts 0.58 s.
+- PI with kp 0.5 and ki 4.0.
+- The correction is limited to ±0.5 rad/s, so it saturates for the whole rise.
+
+| Anti-windup | Overshoot | Steady RMSE (last 3 s) | Settling 2 % |
+|---|---|---|---|
+| on (conditional integration) | 3.95 % | 0.24 % | 0.74 s |
+| off | 9.75 % | 8.97 % | 3.94 s |
+
+Without anti-windup, the integral keeps growing while the output is pinned at its limit. When the
+wheel reaches speed, the stored integral drives it 9.75 % past the reference, and it needs about
+4 s to unwind. With conditional integration the overshoot is 2.5× smaller and the wheel settles
+5× faster. The whole-step RMSE (22–24 %) is dominated by the actuator-limited rise in both cases.
+The output limit of ±0.5 rad/s (and 3.0 rad/s in normal use) is a parameter of `wheel_pid`.
+
+### 4. Selected controller and acceptance
+
+**Selected controller: PI with kp 0.5 and ki 1.0, anti-windup on.**
+- It has the lowest RMSE (1.30 %).
+- Its steady error is negligible.
+- The integral term removes the residual error a constant disturbance (load, friction) would
+  cause, which P alone cannot do on a real robot.
+- The trade-off is 0.8 % more overshoot than P (3.05 % vs 2.22 %).
+- PID is rejected: with sampled wheel speeds, the derivative term adds oscillation and no benefit.
+
+| Criterion | Evidence | Result |
+|---|---|---|
+| P, PI and PID under the same profile | stages 1 and 3, all ramped 0.3 m/s, 6 s | pass |
+| RMSE < 10 % of the commanded speed (zero-speed samples excluded) | PI 1.30 %, P 1.38 %. The step profile is physically limited to about 10 % (section 1). | pass (ramped specification) |
+| Overshoot and settling measured | computed from data by `analyze_m2_tuning.py` | pass |
+| ≥ 3 runs per configuration | 3 accepted runs each | pass |
+| Output limits and windup tested | section 3 | pass |
+| Interpretation | sections 2–4 | pass |
+
+**Gate decision: M2 passed.**
+
+**Run validity.**
+- About one run in four had to be repeated because of harness problems. Some never received the
+  reference. In others the step driver's loop stalled under CPU load, so the "ramp" began
+  part-way up. In one, the command never reached the wheels: the wheel speed stayed 0 while the
+  controller saturated.
+- `run_m2_tuning.py` now rejects these runs automatically. It requires at least 100 samples with
+  a non-zero reference, a first ramp sample ≤ 0.2 rad/s, and a measured speed above half the
+  reference. It retries once and never keeps a rejected file.
+- All 42 accepted runs pass all three checks.

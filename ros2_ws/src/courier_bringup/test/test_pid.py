@@ -83,3 +83,22 @@ def test_invalid_inputs_raise():
         pass
     else:
         raise AssertionError('expected ValueError for dt <= 0')
+
+
+def test_windup_without_anti_windup_overshoots_more():
+    """Saturated first-order plant: disabling anti-windup must accumulate more integral."""
+    from courier_bringup.pid import PID
+
+    def run(aw):
+        pid = PID(0.5, 4.0, 0.0, -0.5, 0.5, anti_windup=aw)
+        y, peak = 0.0, 0.0
+        for _ in range(400):  # 4 s at 100 Hz; plant rate-limited to 1 unit/s
+            u = 1.0 + pid.update(1.0, y, 0.01)
+            y += max(-0.01, min(0.01, u - y))
+            peak = max(peak, y)
+        return pid.integral, peak
+
+    i_on, peak_on = run(True)
+    i_off, peak_off = run(False)
+    assert i_off > i_on
+    assert peak_off >= peak_on
