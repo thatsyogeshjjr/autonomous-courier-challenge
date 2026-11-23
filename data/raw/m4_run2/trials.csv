@@ -1,0 +1,18 @@
+trial_id,config_id,controller_gains,planner,speed_limit_mps,noise,obstacles,success,termination,goals_total,goals_reached,mission_time_s,planned_len_m,actual_len_m,path_efficiency,min_clearance_m,collision,nav2_recoveries,mission_retries,recovery_events,final_goal_err_m,final_loc_err_m,max_goal_err_m,goal_outcomes
+unreachable_goal_t01,unreachable_goal,n/a,NavFn,0.3,none,none,0,goals failed,6,5,193.00,53.145,52.086,nan,0.260,0,0,1,1,0.184,0.084,0.265,SUCCEEDED SUCCEEDED FAILED SUCCEEDED SUCCEEDED SUCCEEDED
+baseline_t01,baseline,n/a,NavFn,0.3,none,none,1,DONE,6,6,194.50,53.335,52.215,1.021,0.266,0,0,0,0,0.160,0.122,0.254,SUCCEEDED SUCCEEDED SUCCEEDED SUCCEEDED SUCCEEDED SUCCEEDED
+obstacle_late_t01,obstacle_late,n/a,NavFn,0.3,none,late:route_block,1,DONE,6,6,196.80,53.313,52.505,1.015,0.284,0,0,0,0,0.163,0.125,0.262,SUCCEEDED SUCCEEDED SUCCEEDED SUCCEEDED SUCCEEDED SUCCEEDED
+blocked_wp4_t01,blocked_wp4,n/a,NavFn,0.3,none,late:ring_wp4,0,goals failed,6,5,309.70,45.972,67.258,nan,0.059,0,35,1,36,0.174,0.137,0.220,SUCCEEDED SUCCEEDED SUCCEEDED FAILED SUCCEEDED SUCCEEDED
+unreachable_goal_t02,unreachable_goal,n/a,NavFn,0.3,none,none,0,goals failed,6,5,193.30,53.078,52.107,nan,0.285,0,0,1,1,0.140,0.160,0.275,SUCCEEDED SUCCEEDED FAILED SUCCEEDED SUCCEEDED SUCCEEDED
+baseline_t02,baseline,n/a,NavFn,0.3,none,none,1,DONE,6,6,196.30,53.393,52.233,1.022,0.283,0,0,0,0,0.160,0.115,0.230,SUCCEEDED SUCCEEDED SUCCEEDED SUCCEEDED SUCCEEDED SUCCEEDED
+obstacle_late_t02,obstacle_late,n/a,NavFn,0.3,none,late:route_block,1,DONE,6,6,196.80,53.418,52.602,1.016,0.300,0,0,0,0,0.129,0.160,0.232,SUCCEEDED SUCCEEDED SUCCEEDED SUCCEEDED SUCCEEDED SUCCEEDED
+blocked_wp4_t02,blocked_wp4,n/a,NavFn,0.3,none,late:ring_wp4,0,goals failed,6,5,272.90,45.810,53.765,nan,0.108,0,15,1,16,0.112,0.194,0.254,SUCCEEDED SUCCEEDED SUCCEEDED FAILED SUCCEEDED SUCCEEDED
+baseline_t03,baseline,n/a,NavFn,0.3,none,none,1,DONE,6,6,195.00,53.371,52.159,1.023,0.297,0,0,0,0,0.158,0.113,0.240,SUCCEEDED SUCCEEDED SUCCEEDED SUCCEEDED SUCCEEDED SUCCEEDED
+obstacle_late_t03,obstacle_late,n/a,NavFn,0.3,none,late:route_block,1,DONE,6,6,197.40,53.355,52.553,1.015,0.259,0,0,0,0,0.125,0.193,0.234,SUCCEEDED SUCCEEDED SUCCEEDED SUCCEEDED SUCCEEDED SUCCEEDED
+baseline_t06,baseline,n/a,NavFn,0.3,none,none,1,DONE,6,6,194.00,53.392,52.122,1.024,0.280,0,0,0,0,0.136,0.135,0.264,SUCCEEDED SUCCEEDED SUCCEEDED SUCCEEDED SUCCEEDED SUCCEEDED
+baseline_t07,baseline,n/a,NavFn,0.3,none,none,1,DONE,6,6,196.00,53.340,52.199,1.022,0.271,0,0,0,0,0.152,0.126,0.281,SUCCEEDED SUCCEEDED SUCCEEDED SUCCEEDED SUCCEEDED SUCCEEDED
+baseline_t08,baseline,n/a,NavFn,0.3,none,none,1,DONE,6,6,196.30,53.458,52.330,1.022,0.282,0,0,0,0,0.124,0.149,0.238,SUCCEEDED SUCCEEDED SUCCEEDED SUCCEEDED SUCCEEDED SUCCEEDED
+baseline_t10,baseline,n/a,NavFn,0.3,none,none,1,DONE,6,6,195.10,53.291,52.093,1.023,0.285,0,0,0,0,0.129,0.119,0.266,SUCCEEDED SUCCEEDED SUCCEEDED SUCCEEDED SUCCEEDED SUCCEEDED
+baseline_t04,baseline,,,,,,0,no result (launch exit 124),,0,,,,,,,,,,,,,
+baseline_t05,baseline,,,,,,0,no result (launch exit 124),,0,,,,,,,,,,,,,
+baseline_t09,baseline,,,,,,0,no result (launch exit 124),,0,,,,,,,,,,,,,

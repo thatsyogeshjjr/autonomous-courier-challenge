@@ -1,4 +1,5 @@
-"""M4 autonomous waypoint mission: navigation stack (nav.launch.py) plus the mission manager.
+"""
+M4 autonomous waypoint mission: navigation stack (nav.launch.py) plus the mission manager.
 
 Run from the repository root (or use scripts/sim_up.sh mission) with the simulator running.
 Every argument of nav.launch.py is forwarded (map, params_file, rviz).
@@ -17,7 +18,8 @@ import os
 
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, EmitEvent, IncludeLaunchDescription, RegisterEventHandler
+from launch.actions import (
+    DeclareLaunchArgument, EmitEvent, IncludeLaunchDescription, RegisterEventHandler)
 from launch.conditions import IfCondition
 from launch.event_handlers import OnProcessExit
 from launch.events import Shutdown
@@ -29,7 +31,8 @@ MISSION_ARGS = {
     'waypoints': ('', 'waypoint file (default: the installed config/waypoints.yaml)'),
     'trial_id': ('manual', 'trial identifier'),
     'config_id': ('baseline', 'configuration label'),
-    'log_dir': ('data/raw/m4', 'output directory, relative to the repository root'),
+    'log_dir': ('data/raw/manual', 'output directory relative to the repository root '
+                '(the experiment runners pass data/raw/m4_gate or data/raw/m5)'),
     'goal_timeout_s': ('120.0', 'simulated seconds per goal attempt'),
     'mission_timeout_s': ('900.0', 'simulated seconds for the whole mission'),
     'controller_gains': ('n/a', 'metadata'),
@@ -43,10 +46,12 @@ MISSION_ARGS = {
 
 def generate_launch_description():
     share = get_package_share_directory('courier_bringup')
-    nav = IncludeLaunchDescription(PythonLaunchDescriptionSource(os.path.join(share, 'nav.launch.py')))
+    nav = IncludeLaunchDescription(
+        PythonLaunchDescriptionSource(os.path.join(share, 'nav.launch.py')))
     lc = LaunchConfiguration
     mission = Node(
-        package='courier_bringup', executable='mission_manager', name='mission_manager', output='screen',
+        package='courier_bringup', executable='mission_manager', name='mission_manager',
+        output='screen',
         parameters=[{
             'use_sim_time': True,
             'waypoints_file': lc('waypoints'),

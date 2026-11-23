@@ -1,0 +1,17 @@
+# M4 trial set, run with: python3 scripts/run_experiment.py --matrix <this file> --data-dir data/raw/m4_<run>
+# Baseline: frozen configuration (nav2_params.yaml, waypoints.yaml, no extra obstacles).
+trials_per_config: 10
+configs:
+  baseline: {}
+  # Obstacle response: a box dropped on leg 2 right after goal 2 is sent (robot 3 m away).
+  obstacle_late:
+    trials: 3
+    env: {LATE_OBSTACLES: route_block, OBSTACLE_TRIGGER: 'goal 1: \(8'}
+  # Failure 1: goal 3 outside the building (unreachable in the map).
+  unreachable_goal:
+    trials: 2
+    args: {waypoints: waypoints_unreachable.yaml}
+  # Failure 2: waypoint 4 walled in while the robot drives to waypoint 3 (not in the map).
+  blocked_wp4:
+    trials: 2
+    env: {LATE_OBSTACLES: ring_wp4, OBSTACLE_TRIGGER: 'goal 2: \(-3'}

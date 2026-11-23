@@ -1,4 +1,5 @@
-"""M4 waypoint mission manager.
+"""
+M4 waypoint mission manager.
 
 Sends a fixed sequence of NavigateToPose goals to Nav2 (bt_navigator), tracks acceptance,
 completion, failure and recovery with the state machine in mission_logic.py, and records
@@ -23,30 +24,33 @@ Outputs in log_dir:
   trials.csv              one row per trial (appended)
   <trial_id>_events.csv   state-machine events
   <trial_id>_trace.csv    5 Hz trace of true and estimated pose and clearance
+  <trial_id>_plans.csv    first global plan of every goal attempt (for path-tracking error)
 """
 
 import csv
+import fcntl
 import math
 import os
 
-import rclpy
-import yaml
 from action_msgs.msg import GoalStatus
+from courier_bringup.eval_utils import (
+    BACK_LIDAR, body_clearance, distance, efficiency, FRONT_LIDAR, GroundTruth, path_length,
+    PathAccumulator, scan_points, yaw_from_quaternion)
+from courier_bringup.mission_logic import ACTIVE, Mission, RETRYING, SENDING
 from geometry_msgs.msg import PoseStamped, Twist
 from nav2_msgs.action import NavigateToPose
 from nav2_msgs.srv import ClearEntireCostmap
 from nav_msgs.msg import Path
+import rclpy
 from rclpy.action import ActionClient
+from rclpy.clock import Clock, ClockType
 from rclpy.node import Node
+from rclpy.parameter import Parameter
 from rclpy.qos import qos_profile_sensor_data
 from rclpy.time import Time
 from sensor_msgs.msg import LaserScan
 from tf2_ros import Buffer, TransformListener
-
-from courier_bringup.eval_utils import (
-    BACK_LIDAR, FRONT_LIDAR, GroundTruth, PathAccumulator, body_clearance, distance, efficiency,
-    path_length, scan_points, yaw_from_quaternion)
-from courier_bringup.mission_logic import ACTIVE, RETRYING, SENDING, Mission
+import yaml
 
 TRIAL_FIELDS = [
     'trial_id', 'config_id', 'controller_gains', 'planner', 'speed_limit_mps', 'noise',
@@ -66,6 +70,7 @@ def load_waypoints(path):
 
 
 class MissionManager(Node):
+
     def __init__(self):
         super().__init__('mission_manager')
         p = self.declare_parameter
@@ -97,7 +102,8 @@ class MissionManager(Node):
 
         self.nav = ActionClient(self, NavigateToPose, 'navigate_to_pose')
         self.clear_clients = [
-            self.create_client(ClearEntireCostmap, '/global_costmap/clear_entirely_global_costmap'),
+            self.create_client(ClearEntireCostmap,
+                               '/global_costmap/clear_entirely_global_costmap'),
             self.create_client(ClearEntireCostmap, '/local_costmap/clear_entirely_local_costmap')]
         self.cmd_pub = self.create_publisher(Twist, '/cmd_vel', 10)
         self.gt = GroundTruth(self)
@@ -110,6 +116,7 @@ class MissionManager(Node):
                                  qos_profile_sensor_data)
 
         self.planned = {}  # (goal index, attempt) -> length of the first plan for that attempt
+        self.plan_points = {}  # (goal index, attempt) -> [(x, y), ...] of that plan
         self.path_acc = PathAccumulator()
         self.min_clearance = math.inf
         self.collisions = 0
@@ -130,6 +137,10 @@ class MissionManager(Node):
         self.events_path = base + '_events.csv'
         self._clear_by_sensor = {}
         self.create_timer(0.1, self._tick)
+        # Wall-clock watchdog: the main tick runs on simulated time, so if the simulator stalls
+        # nothing would be logged at all. Report which start condition is missing.
+        self._wall_start = self.get_clock().now()
+        self.create_timer(30.0, self._watchdog, clock=Clock(clock_type=ClockType.STEADY_TIME))
         self.create_timer(0.2, self._log_trace)
 
     # -- inputs -----------------------------------------------------------------
@@ -144,6 +155,7 @@ class MissionManager(Node):
         if key not in self.planned:
             pts = [(ps.pose.position.x, ps.pose.position.y) for ps in msg.poses]
             self.planned[key] = path_length(pts)
+            self.plan_points[key] = pts
 
     def _on_scan(self, msg, sensor):
         pts = scan_points(msg.ranges, msg.angle_min, msg.angle_increment,
@@ -174,8 +186,10 @@ class MissionManager(Node):
             return
         self.path_acc.add(self.gt.pose[0], self.gt.pose[1])
         est = self.estimate() or (math.nan,) * 3
-        self.trace.writerow([f'{self.now() - self.t0:.2f}', self.mission.state, self.mission.current,
-                             *(f'{v:.4f}' for v in (*self.gt.pose, *est)), f'{min(self._clear_by_sensor.values(), default=math.inf):.3f}'])
+        clearance = min(self._clear_by_sensor.values(), default=math.inf)
+        self.trace.writerow([f'{self.now() - self.t0:.2f}', self.mission.state,
+                             self.mission.current, *(f'{v:.4f}' for v in (*self.gt.pose, *est)),
+                             f'{clearance:.3f}'])
 
     # -- main loop ----------------------------------------------------------------
     def _tick(self):
@@ -210,6 +224,23 @@ class MissionManager(Node):
             self.goal_handle = None
             self.pending = None
             self._on_outcome('TIMEOUT', f'no result after {self.cfg["goal_timeout_s"]:.0f} s')
+
+    def _watchdog(self):
+        if self.t0 is not None or self.result_written:
+            return
+        self.get_logger().warn(
+            'waiting to start: sim time %.1f s, ground truth %s, map->base_link %s, '
+            'navigate_to_pose server %s'
+            % (self.now(), 'ok' if self.gt.pose is not None else 'MISSING',
+               'ok' if self.estimate() is not None else 'MISSING',
+               'ready' if self.nav.server_is_ready() else 'NOT READY'))
+        if self.now() == 0.0:
+            # Seen in 6 of 77 parallel trials: every other node ran on sim time, but this node's
+            # /clock subscription never delivered a message. Toggling use_sim_time makes rclpy
+            # destroy and recreate that subscription.
+            self.get_logger().warn('no /clock received: recreating the clock subscription')
+            self.set_parameters([Parameter('use_sim_time', Parameter.Type.BOOL, False)])
+            self.set_parameters([Parameter('use_sim_time', Parameter.Type.BOOL, True)])
 
     def _send_goal(self):
         g = self.mission.goal
@@ -294,12 +325,17 @@ class MissionManager(Node):
         within_tol = all(self.goal_err.get(i, math.inf) <= c['success_tolerance_m']
                          for i in range(len(m.goals)))
         mission_time = now - self.t0
-        success = all_ok and within_tol and self.collisions == 0 and mission_time <= c['mission_timeout_s']
-        termination = m.state if all_ok else (m.events[-1][4] if m.state == 'SAFE_STOP' else 'goals failed')
+        success = (all_ok and within_tol and self.collisions == 0
+                   and mission_time <= c['mission_timeout_s'])
+        if all_ok:
+            termination = m.state
+        else:
+            termination = m.events[-1][4] if m.state == 'SAFE_STOP' else 'goals failed'
         row = {
             'trial_id': c['trial_id'], 'config_id': c['config_id'],
             'controller_gains': c['controller_gains'], 'planner': c['planner'],
-            'speed_limit_mps': c['speed_limit_mps'], 'noise': c['noise'], 'obstacles': c['obstacles'],
+            'speed_limit_mps': c['speed_limit_mps'], 'noise': c['noise'],
+            'obstacles': c['obstacles'],
             'success': int(success), 'termination': termination,
             'goals_total': len(m.goals), 'goals_reached': m.goals_reached,
             'mission_time_s': f'{mission_time:.2f}',
@@ -314,12 +350,19 @@ class MissionManager(Node):
             'goal_outcomes': ' '.join(g.outcome or 'NONE' for g in m.goals),
         }
         path = os.path.join(c['log_dir'], 'trials.csv')
-        new = not os.path.exists(path)
         with open(path, 'a', newline='') as f:
+            # Parallel experiment workers append to the same file; lock it for the write.
+            fcntl.flock(f, fcntl.LOCK_EX)
             w = csv.DictWriter(f, fieldnames=TRIAL_FIELDS)
-            if new:
+            if f.tell() == 0:
                 w.writeheader()
             w.writerow(row)
+        with open(os.path.join(c['log_dir'], f'{c["trial_id"]}_plans.csv'), 'w', newline='') as f:
+            w = csv.writer(f)
+            w.writerow(['goal', 'attempt', 'x', 'y'])
+            for (gi, att), pts in sorted(self.plan_points.items()):
+                for x, y in pts:
+                    w.writerow([gi, att, f'{x:.3f}', f'{y:.3f}'])
         with open(self.events_path, 'w', newline='') as f:
             w = csv.writer(f)
             w.writerow(['t_s', 'state', 'goal', 'event', 'detail'])
@@ -327,8 +370,9 @@ class MissionManager(Node):
                 w.writerow([f'{t - self.t0:.2f}', state, goal, event, detail])
         self.trace_f.close()
         self.result_written = True
-        self.get_logger().info(f'trial {c["trial_id"]} finished: success={int(success)} '
-                               f'reached={m.goals_reached}/{len(m.goals)} time={mission_time:.1f}s')
+        self.get_logger().info(
+            f'trial {c["trial_id"]} finished: success={int(success)} '
+            f'reached={m.goals_reached}/{len(m.goals)} time={mission_time:.1f}s')
 
 
 def main():
