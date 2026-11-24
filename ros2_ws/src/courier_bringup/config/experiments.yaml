@@ -1,0 +1,29 @@
+# M5 experiment matrix. The frozen baseline: worlds/tugbot_warehouse_m1.sdf, start pose world
+# (3, -3, 0), maps/courier_map.yaml, route config/waypoints.yaml (6 goals), Nav2 parameters
+# config/nav2_params.yaml (NavFn, RPP at 0.3 m/s), no added odometry noise, no extra obstacles.
+# Each configuration changes exactly one variable from the baseline. The baseline itself is the
+# 10 M4 baseline trials (data/raw/m4_gate), which serve as the reference for tests B, D and E.
+#
+# Test A (P/PI/PID gains) reuses the M2 tuning runs (data/raw/m2_tuning), see docs/06.
+# Test C (planner) is deterministic and runs separately: scripts/planner_benchmark.py.
+trials_per_config: 10
+configs:
+  # Test B: maximum linear speed (RPP desired_linear_vel)
+  B_speed_0.2:
+    args: {params_file: m5_variants/speed_0.2.yaml, speed_limit_mps: '0.2'}
+  B_speed_0.5:
+    args: {params_file: m5_variants/speed_0.5.yaml, speed_limit_mps: '0.5'}
+  # Test D: odometry noise level (courier_bringup/odom_noise.py), seed = trial number
+  D_noise_low:
+    args: {odom_noise: low, noise: low}
+  D_noise_high:
+    args: {odom_noise: high, noise: high}
+  # Test E: obstacle density (boxes on route legs, config/obstacles.yaml), pre-spawned
+  E_density_2:
+    env: {OBSTACLES: density_2}
+  E_density_4:
+    env: {OBSTACLES: density_4}
+  # Added after the first E runs: in density_4, boxes 3 and 4 lay 1.5 m and 2.1 m off the
+  # driven route and forced no detour. density_4_route puts all four boxes on the route.
+  E_density_4_route:
+    env: {OBSTACLES: density_4_route}

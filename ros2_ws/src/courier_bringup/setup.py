@@ -1,6 +1,7 @@
-from setuptools import find_packages, setup
-import os
 from glob import glob
+import os
+
+from setuptools import find_packages, setup
 
 package_name = 'courier_bringup'
 
@@ -20,7 +21,8 @@ setup(
     zip_safe=True,
     maintainer='yogesh',
     maintainer_email='yogeshjajoria2019@gmail.com',
-    description='Bringup, control, mission and experiment nodes for the Autonomous Courier Challenge (Tugbot, Nav2, Gazebo Harmonic)',
+    description=('Bringup, control, mission and experiment nodes for the Autonomous Courier '
+                 'Challenge (Tugbot, Nav2, Gazebo Harmonic)'),
     license='Apache-2.0',
     extras_require={
         'test': [
@@ -33,6 +35,7 @@ setup(
             'square_trajectory = courier_bringup.square_trajectory:main',
             'cloud_to_scan = courier_bringup.cloud_to_scan:main',
             'mission_manager = courier_bringup.mission_manager:main',
+            'odom_noise = courier_bringup.odom_noise:main',
         ],
     },
 )
