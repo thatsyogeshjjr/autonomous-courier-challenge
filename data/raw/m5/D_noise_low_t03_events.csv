@@ -1,0 +1,20 @@
+t_s,state,goal,event,detail
+0.00,SENDING,0,goal_sent,"(6.00, -2.00) attempt 1"
+0.03,ACTIVE,0,goal_accepted,
+24.04,ACTIVE,0,goal_succeeded,true distance to goal 0.192 m
+24.04,SENDING,1,goal_sent,"(8.00, 4.00) attempt 1"
+24.05,ACTIVE,1,goal_accepted,
+48.88,ACTIVE,1,goal_succeeded,true distance to goal 0.215 m
+48.88,SENDING,2,goal_sent,"(-3.00, 6.00) attempt 1"
+48.89,ACTIVE,2,goal_accepted,
+90.59,ACTIVE,2,goal_succeeded,true distance to goal 0.240 m
+90.59,SENDING,3,goal_sent,"(-12.00, 6.00) attempt 1"
+90.59,ACTIVE,3,goal_accepted,
+122.41,ACTIVE,3,goal_succeeded,true distance to goal 0.240 m
+122.41,SENDING,4,goal_sent,"(-6.00, -1.00) attempt 1"
+122.42,ACTIVE,4,goal_accepted,
+160.26,ACTIVE,4,goal_succeeded,true distance to goal 0.205 m
+160.26,SENDING,5,goal_sent,"(0.00, -5.00) attempt 1"
+160.26,ACTIVE,5,goal_accepted,
+194.96,ACTIVE,5,goal_succeeded,true distance to goal 0.159 m
+194.96,DONE,6,mission_done,6/6 reached

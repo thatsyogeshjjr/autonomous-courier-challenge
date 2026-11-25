@@ -1,0 +1,4 @@
+trial_id,config_id,controller_gains,planner,speed_limit_mps,noise,obstacles,success,termination,goals_total,goals_reached,mission_time_s,planned_len_m,actual_len_m,path_efficiency,min_clearance_m,collision,nav2_recoveries,mission_retries,recovery_events,final_goal_err_m,final_loc_err_m,max_goal_err_m,goal_outcomes
+D_noise_low_t02,D_noise_low,n/a,NavFn,0.3,low,none,1,DONE,6,6,196.20,53.425,52.305,1.021,0.274,0,0,0,0,0.113,0.175,0.228,SUCCEEDED SUCCEEDED SUCCEEDED SUCCEEDED SUCCEEDED SUCCEEDED
+D_noise_high_t09,D_noise_high,n/a,NavFn,0.3,high,none,1,DONE,6,6,198.70,53.286,53.238,1.001,0.312,0,0,0,0,0.147,0.285,0.253,SUCCEEDED SUCCEEDED SUCCEEDED SUCCEEDED SUCCEEDED SUCCEEDED
+B_speed_0.2_t02,B_speed_0.2,n/a,NavFn,0.2,none,none,1,DONE,6,6,281.10,53.396,52.158,1.024,0.291,0,0,0,0,0.142,0.139,0.299,SUCCEEDED SUCCEEDED SUCCEEDED SUCCEEDED SUCCEEDED SUCCEEDED
