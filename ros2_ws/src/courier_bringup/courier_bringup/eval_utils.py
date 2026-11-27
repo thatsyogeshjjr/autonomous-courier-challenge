@@ -1,4 +1,5 @@
-"""Shared evaluation helpers: geometry, metrics, and ground-truth pose tracking.
+"""
+Shared evaluation helpers: geometry, metrics, and ground-truth pose tracking.
 
 Pure functions here have no ROS dependency so they can be unit-tested. The
 GroundTruth class subscribes to /ground_truth/pose (bridged from the Gazebo
@@ -82,7 +83,8 @@ class GroundTruth:
         # The topic carries a burst of link poses per update, and only one of them is the model
         # pose; a deep queue is needed so the model pose is not dropped. Best effort is
         # compatible with both reliable and best-effort publishers.
-        qos = QoSProfile(depth=200, history=HistoryPolicy.KEEP_LAST, reliability=ReliabilityPolicy.BEST_EFFORT)
+        qos = QoSProfile(depth=200, history=HistoryPolicy.KEEP_LAST,
+                         reliability=ReliabilityPolicy.BEST_EFFORT)
         node.create_subscription(TransformStamped, topic, self._on_pose, qos)
 
     def _on_pose(self, msg):
@@ -106,7 +108,7 @@ BACK_LIDAR = (-0.2075, 0.0, math.pi)
 
 
 def scan_points(ranges, angle_min, angle_increment, range_min, range_max, sensor_pose):
-    """Valid scan returns as (x, y) points in base_link."""
+    """Return the valid scan returns as (x, y) points in base_link."""
     sx, sy, syaw = sensor_pose
     pts = []
     for i, r in enumerate(ranges):

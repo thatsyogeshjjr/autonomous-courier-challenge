@@ -1,4 +1,5 @@
-"""Wheel-speed PID loop around the Tugbot's DiffDrive plugin.
+"""
+Wheel-speed PID loop around the Tugbot's DiffDrive plugin.
 
     /cmd_vel_ref  --inverse kinematics-->  per-wheel reference omega (rad/s)
     /joint_state  --wheel velocity------>  measured per-wheel omega (rad/s)
@@ -10,20 +11,19 @@ output limits and the log path are ROS parameters.
 """
 
 import csv
-import math
-
-import rclpy
-from geometry_msgs.msg import Twist
-from rclpy.node import Node
-from sensor_msgs.msg import JointState
 
 from courier_bringup.pid import PID
+from geometry_msgs.msg import Twist
+import rclpy
+from rclpy.node import Node
+from sensor_msgs.msg import JointState
 
 WHEEL_RADIUS = 0.195
 WHEEL_SEPARATION = 0.5605
 
 
 class WheelPid(Node):
+
     def __init__(self):
         super().__init__('wheel_pid')
         self.declare_parameter('kp', 1.0)
@@ -52,7 +52,8 @@ class WheelPid(Node):
         self.log_writer = None
         log_path = self.get_parameter('log_path').value
         if log_path:
-            self.log_file = open(log_path, 'w', newline='', buffering=1)  # line-buffered: survives SIGTERM
+            # Line-buffered, so the log survives SIGTERM.
+            self.log_file = open(log_path, 'w', newline='', buffering=1)
             self.log_writer = csv.writer(self.log_file)
             self.log_writer.writerow([
                 't_s', 'ref_left_radps', 'ref_right_radps', 'meas_left_radps',

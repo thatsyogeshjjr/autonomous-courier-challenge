@@ -1,7 +1,7 @@
 import math
 
 from courier_bringup.eval_utils import (
-    PathAccumulator, distance, efficiency, min_valid_range, path_length, world_to_map,
+    distance, efficiency, min_valid_range, path_length, PathAccumulator, world_to_map,
     wrap_angle, yaw_from_quaternion)
 
 
@@ -52,7 +52,8 @@ def test_body_clearance():
     assert rect_distance(0.0, 0.0) == 0.0
     assert math.isclose(rect_distance(1.27, 0.0), 1.0)
     assert math.isclose(rect_distance(0.27 + 0.3, 0.29 + 0.4), 0.5)
-    # A single return straight ahead of the front lidar at 1.0 m -> 0.221 + 1.0 - 0.27 from the body.
+    # A single return straight ahead of the front lidar at 1.0 m:
+    # 0.221 + 1.0 - 0.27 from the body.
     pts = scan_points([1.0], 0.0, 0.01, 0.05, 10.0, FRONT_LIDAR)
     assert math.isclose(body_clearance(pts), 0.951)
     assert body_clearance([]) == math.inf

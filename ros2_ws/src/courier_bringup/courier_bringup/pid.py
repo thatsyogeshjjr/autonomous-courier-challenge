@@ -1,4 +1,5 @@
-"""Discrete PID controller with output limits and clamping anti-windup.
+"""
+Discrete PID controller with output limits and clamping anti-windup.
 
 The control law is
 
@@ -51,6 +52,7 @@ class PID:
         saturated_low = unclamped < self.out_min and error < 0.0
         if not self.anti_windup or not (saturated_high or saturated_low):
             self.integral += error * dt
-            output = min(max(p_term + self.ki * self.integral + d_term, self.out_min), self.out_max)
+            raw = p_term + self.ki * self.integral + d_term
+            output = min(max(raw, self.out_min), self.out_max)
 
         return output

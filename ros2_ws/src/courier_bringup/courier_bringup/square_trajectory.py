@@ -2,19 +2,19 @@
 
 import time
 
+from geometry_msgs.msg import Twist
 import rclpy
 from rclpy.node import Node
-from geometry_msgs.msg import Twist
 
 
 class SquareTrajectory(Node):
 
     def __init__(self):
-        super().__init__("square_trajectory")
+        super().__init__('square_trajectory')
 
         self.publisher = self.create_publisher(
             Twist,
-            "/cmd_vel",
+            '/cmd_vel',
             10
         )
 
@@ -25,10 +25,10 @@ class SquareTrajectory(Node):
         self.rate_hz = 20.0          # command publishing frequency
 
         self.get_logger().info(
-            f"Square trajectory initialized: "
-            f"side={self.side_length} m, "
-            f"linear_speed={self.linear_speed} m/s, "
-            f"angular_speed={self.angular_speed} rad/s"
+            f'Square trajectory initialized: '
+            f'side={self.side_length} m, '
+            f'linear_speed={self.linear_speed} m/s, '
+            f'angular_speed={self.angular_speed} rad/s'
         )
 
     def publish_velocity(self, linear=0.0, angular=0.0):
@@ -64,10 +64,10 @@ class SquareTrajectory(Node):
         turn_duration = (3.141592653589793 / 2.0) / self.angular_speed
 
         self.get_logger().info(
-            f"Estimated straight duration: {straight_duration:.2f} s"
+            f'Estimated straight duration: {straight_duration:.2f} s'
         )
         self.get_logger().info(
-            f"Estimated turn duration: {turn_duration:.2f} s"
+            f'Estimated turn duration: {turn_duration:.2f} s'
         )
 
         self.stop(1.0)
@@ -77,18 +77,18 @@ class SquareTrajectory(Node):
                 linear=self.linear_speed,
                 angular=0.0,
                 duration=straight_duration,
-                description=f"Side {side + 1}/4: driving forward"
+                description=f'Side {side + 1}/4: driving forward'
             )
 
             self.execute_segment(
                 linear=0.0,
                 angular=self.angular_speed,
                 duration=turn_duration,
-                description=f"Corner {side + 1}/4: turning 90 degrees"
+                description=f'Corner {side + 1}/4: turning 90 degrees'
             )
 
         self.stop(1.0)
-        self.get_logger().info("Square trajectory completed.")
+        self.get_logger().info('Square trajectory completed.')
 
 
 def main(args=None):
@@ -98,12 +98,12 @@ def main(args=None):
     try:
         node.run_square()
     except KeyboardInterrupt:
-        node.get_logger().warning("Trajectory interrupted.")
+        node.get_logger().warning('Trajectory interrupted.')
     finally:
         node.stop(0.5)
         node.destroy_node()
         rclpy.shutdown()
 
 
-if __name__ == "__main__":
+if __name__ == '__main__':
     main()

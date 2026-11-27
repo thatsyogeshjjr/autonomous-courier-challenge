@@ -1,4 +1,5 @@
-"""Waypoint mission state machine, independent of ROS so it can be unit-tested.
+"""
+Waypoint mission state machine, independent of ROS so it can be unit-tested.
 
 States
   IDLE        mission not started

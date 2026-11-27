@@ -1,4 +1,4 @@
-from courier_bringup.mission_logic import ACTIVE, DONE, RETRYING, SAFE_STOP, SENDING, Mission
+from courier_bringup.mission_logic import ACTIVE, DONE, Mission, RETRYING, SAFE_STOP, SENDING
 
 WPS = [(1, 0, 0), (2, 0, 0), (3, 0, 0), (4, 0, 0), (5, 0, 0)]
 

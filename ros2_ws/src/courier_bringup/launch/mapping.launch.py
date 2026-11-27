@@ -1,4 +1,5 @@
-"""M3 mapping: robot interfaces (sensors.launch.py) and SLAM Toolbox.
+"""
+M3 mapping: robot interfaces (sensors.launch.py) and SLAM Toolbox.
 
 Starts SLAM Toolbox in online asynchronous mapping mode on the flattened omni scan
 (/scan/omni_2d, see config/slam_toolbox.yaml). Run the simulator first, or use
@@ -22,7 +23,8 @@ def generate_launch_description():
     )
 
     slam = IncludeLaunchDescription(
-        PythonLaunchDescriptionSource(os.path.join(slam_share, 'launch', 'online_async_launch.py')),
+        PythonLaunchDescriptionSource(
+            os.path.join(slam_share, 'launch', 'online_async_launch.py')),
         launch_arguments={
             'slam_params_file': os.path.join(share, 'slam_toolbox.yaml'),
             'use_sim_time': 'true',

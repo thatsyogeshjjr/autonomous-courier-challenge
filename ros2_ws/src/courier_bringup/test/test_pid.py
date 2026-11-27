@@ -1,4 +1,5 @@
-"""Controller verification for courier_bringup.pid.PID against a known first-order plant.
+"""
+Controller verification for courier_bringup.pid.PID against a known first-order plant.
 
 These tests check the controller implementation on a simple model
 (tau * dy/dt = u - y). They do not characterise the Tugbot wheels.

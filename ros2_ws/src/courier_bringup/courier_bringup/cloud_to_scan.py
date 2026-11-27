@@ -1,4 +1,5 @@
-"""Flatten the Tugbot's 16-layer omni lidar into a 360 degree planar scan.
+"""
+Flatten the Tugbot's 16-layer omni lidar into a 360 degree planar scan.
 
 The front lidar (/scan/front) covers +/-84 degrees with a 5 m range, which left most of the
 warehouse unknown during M3 mapping and gave AMCL little to match against. The omni lidar
@@ -9,7 +10,7 @@ nearest return per bearing as a LaserScan in the sensor frame.
 Input  /scan/omni/points (sensor_msgs/PointCloud2, frame tugbot/scan_omni/scan_omni)
 Output /scan/omni_2d     (sensor_msgs/LaserScan, same frame)
 
-Parameters
+ROS parameters
   z_min, z_max   height band relative to the sensor (m); the sensor is 0.532 m above
                  the floor, so the defaults keep 0.18 m to 0.83 m above the floor
   range_max      longest range reported (m)
@@ -51,6 +52,7 @@ def flatten(xyz, z_min, z_max, range_min, range_max, bins):
 
 
 class CloudToScan(Node):
+
     def __init__(self):
         super().__init__('cloud_to_scan')
         self.z_min = self.declare_parameter('z_min', -0.35).value
@@ -59,7 +61,8 @@ class CloudToScan(Node):
         self.range_max = self.declare_parameter('range_max', 20.0).value
         self.bins = int(self.declare_parameter('bins', 720).value)
         self.pub = self.create_publisher(LaserScan, '/scan/omni_2d', qos_profile_sensor_data)
-        self.create_subscription(PointCloud2, '/scan/omni/points', self._on_cloud, qos_profile_sensor_data)
+        self.create_subscription(PointCloud2, '/scan/omni/points', self._on_cloud,
+                                 qos_profile_sensor_data)
 
     def _on_cloud(self, msg):
         xyz = point_cloud2.read_points_numpy(msg, field_names=('x', 'y', 'z'), skip_nans=True)

@@ -1,8 +1,10 @@
-"""M3 localization and navigation on a saved map.
+"""
+M3 localization and navigation on a saved map.
 
 Brings up the robot interfaces (sensors.launch.py), Nav2's map server and AMCL
 localization on maps/courier_map.yaml, and the Nav2 navigation stack configured by
-nav2_params.yaml. Run the simulator first (worlds/tugbot_warehouse_m1.sdf), from the repository root.
+nav2_params.yaml. Run the simulator first (worlds/tugbot_warehouse_m1.sdf), from the repository
+root.
 """
 
 import os
@@ -37,7 +39,8 @@ def generate_launch_description():
     )
 
     localization = IncludeLaunchDescription(
-        PythonLaunchDescriptionSource(os.path.join(nav2_share, 'launch', 'localization_launch.py')),
+        PythonLaunchDescriptionSource(
+            os.path.join(nav2_share, 'launch', 'localization_launch.py')),
         launch_arguments={
             'map': map_yaml,
             'params_file': loc_params,
@@ -69,7 +72,8 @@ def generate_launch_description():
              output='screen', parameters=[nav_params], remappings=cmd_remap),
         Node(package='nav2_bt_navigator', executable='bt_navigator', name='bt_navigator',
              output='screen', parameters=[nav_params]),
-        Node(package='nav2_collision_monitor', executable='collision_monitor', name='collision_monitor',
+        Node(package='nav2_collision_monitor', executable='collision_monitor',
+             name='collision_monitor',
              output='screen', parameters=[nav_params]),
         Node(package='nav2_lifecycle_manager', executable='lifecycle_manager',
              name='lifecycle_manager_navigation', output='screen',
@@ -80,14 +84,18 @@ def generate_launch_description():
 
     return LaunchDescription([
         DeclareLaunchArgument('map', default_value=os.path.abspath('maps/courier_map.yaml'),
-                              description='Saved map; default assumes launch from the repository root'),
-        DeclareLaunchArgument('params_file', default_value=os.path.join(share, 'nav2_params.yaml')),
+                              description='Saved map; default assumes launch from the '
+                                          'repository root'),
+        DeclareLaunchArgument('params_file',
+                              default_value=os.path.join(share, 'nav2_params.yaml')),
         DeclareLaunchArgument('rviz', default_value='false',
-                              description='Start RViz with config/nav.rviz (map, pose, scans, plans, costmaps)'),
+                              description='Start RViz with config/nav.rviz (map, pose, scans, '
+                                          'plans, costmaps)'),
         sensors,
         localization,
         *navigation_nodes,
         Node(package='rviz2', executable='rviz2', name='rviz2', output='log',
              arguments=['-d', os.path.join(share, 'nav.rviz')],
-             parameters=[{'use_sim_time': True}], condition=IfCondition(LaunchConfiguration('rviz'))),
+             parameters=[{'use_sim_time': True}],
+             condition=IfCondition(LaunchConfiguration('rviz'))),
     ])
