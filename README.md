@@ -113,8 +113,16 @@ The full tables are in [`results/reports/m5_tables.md`](results/reports/m5_table
 |D: odometry noise|10/10 at both noise levels; AMCL absorbed the drift, final goal error unchanged|
 |E: obstacle density|10/10 with four boxes on the route: +3.5 s mission time, no collisions|
 
-The demo video [`results/demo/courier_demo.mp4`](results/demo/courier_demo.mp4) shows one full
-mission (6/6 goals, 196 s) with a box dropped onto the route, recorded from RViz at 4x speed.
+Two demo videos, both captured window by window (terminal and RViz only, never the whole screen):
+
+- [`results/demo/courier_demo_full.mp4`](results/demo/courier_demo_full.mp4) (84 s): the ground-up
+  run. In a fresh terminal it clones the repository, builds it, launches the stack with
+  `scripts/sim_up.sh mission rviz:=true`, drops a box onto leg 2 from a second terminal while the
+  robot drives, and prints the trial result (6/6 goals, 204.6 s, no collision; data in
+  `data/raw/demo_full/`). Typing plays in real time and waiting is sped up 4–8x, as the caption
+  shows. Recorded by `scripts/record_demo_full.sh` inside a nested Xephyr desktop.
+- [`results/demo/courier_demo.mp4`](results/demo/courier_demo.mp4) (50 s, 4x speed): RViz only,
+  one full mission (6/6 goals, 196 s) with the same box drop.
 
 ## 🔁 Reproducing the results
 
@@ -218,9 +226,11 @@ each claim to the data that measures it.
 - [x] Waypoint mission manager and obstacle/failure test evidence (`docs/05`)
 - [x] Raw trial data, analysis scripts, performance summary (`data/raw/`, `scripts/`, `docs/06`)
 - [x] One reproducible launch procedure and troubleshooting notes (above)
-- [x] Demonstration video: `results/demo/courier_demo.mp4` (50 s, 4x speed). One full mission
-      (6/6 goals, 196 s) with a box dropped onto leg 2, recorded from the RViz window by
-      `scripts/record_demo.sh`; trial log in `data/raw/demo/`.
+- [x] Demonstration videos (see [Results](#-results)):
+      `results/demo/courier_demo_full.mp4`, the ground-up run from clone to trial result
+      (`scripts/record_demo_full.sh`, data in `data/raw/demo_full/`), and
+      `results/demo/courier_demo.mp4`, one mission in RViz (`scripts/record_demo.sh`, data in
+      `data/raw/demo/`)
 - [x] Final technical explanation (`docs/07_architecture.md`)
 
 [Back to top](#top)
