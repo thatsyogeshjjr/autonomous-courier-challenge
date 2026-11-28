@@ -31,15 +31,18 @@ to match a suggested version.
 
 ## Milestones
 
-1. M0 — workspace and ROS 2 observability
-2. M1 — robot model, kinematics, and simulation
-3. M2 — wheel velocity P/PI/PID characterization
-4. M3 — mapping, localization, and planning
-5. M4 — autonomous waypoint mission and recovery
-6. M5 — controlled experiments and final demonstration
+| Milestone | Document | Status |
+|---|---|---|
+| M0: workspace and ROS 2 observability | `docs/01_m0_observability.md` | passed |
+| M1: robot model, kinematics, simulation | `docs/02_m1_kinematics.md` | passed |
+| M2: wheel-speed P/PI/PID | `docs/03_m2_pid.md` | passed (after the tuning re-test) |
+| M3: mapping, localization, planning | `docs/04_m3_localization_planning.md` | passed (after two controlled changes) |
+| M4: waypoint mission and recovery | `docs/05_m4_mission.md` | passed (gate set 10/10; one collision found and fixed) |
+| M5: controlled experiments | `docs/06_m5_experiments.md` | experiments complete (A–E); demo video pending |
+| Architecture and technical defense | `docs/07_architecture.md` | |
 
-Do not mark a milestone complete until its acceptance criteria and evidence are
-saved. Record failures as well as successes.
+A milestone is not marked complete until its acceptance criteria and evidence are saved. Failures
+are recorded alongside successes, including failed first attempts.
 
 ## Initial setup
 
@@ -65,7 +68,63 @@ One command starts the headless simulator and a stack (run from the repository r
 scripts/sim_up.sh bridge    # simulator + Gazebo<->ROS bridge (M0-M2)
 scripts/sim_up.sh mapping   # + SLAM Toolbox (M3 mapping)
 scripts/sim_up.sh nav       # + map server, AMCL, Nav2 on maps/courier_map.yaml (M3)
+scripts/sim_up.sh nav rviz:=true   # same, with RViz (config/nav.rviz)
+scripts/sim_up.sh mission   # + the waypoint mission manager: drives the 6-goal route once (M4)
 ```
 
-Inspect the running system with `scripts/inspect_system.sh`.
+Inspect the running system with `scripts/inspect_system.sh`. Stop everything with
+`scripts/stop_sim.sh`.
+
+## Reproducing the results
+
+Each command starts fresh simulators, so it can be run from a clean shell. All results land in
+`data/raw/` and are turned into tables and plots by the `analyze_*` scripts.
+
+| What | Command | Analysis |
+|---|---|---|
+| M1 kinematic check | `scripts/run_m1_kinematics.sh` | `scripts/analyze_m1.py` |
+| M2 step tests (first pass) | `scripts/run_m2_pid.sh` | `scripts/analyze_m2.py` |
+| M2 tuning and windup | `python3 scripts/run_m2_tuning.py --workers 2` | `scripts/analyze_m2_tuning.py` |
+| M3 map | `scripts/run_m3_mapping.sh omni_seed1 600 1` | `scripts/map_coverage.py` |
+| M3 localization | `scripts/run_m3_localization.sh <label> [params] [map]` | `scripts/analyze_m3.py` |
+| M3 obstacle check | `scripts/sim_up.sh nav`, then `python3 scripts/obstacle_check.py` | (prints and writes CSV) |
+| **M4 baseline (reviewer test)** | `python3 scripts/run_experiment.py --matrix ros2_ws/src/courier_bringup/config/m4_trials.yaml --data-dir $PWD/data/raw/m4_gate --only baseline` | `scripts/analyze_m4.py data/raw/m4_gate m4_gate` |
+| M5 matrix (tests B, D, E) | `python3 scripts/run_experiment.py --workers 3` | `scripts/analyze_m5.py` |
+| M5 test C (planners) | `scripts/run_planner_benchmark.sh 10` | `scripts/analyze_m5.py` |
+
+`run_experiment.py` runs trials in parallel. Every trial gets its own Gazebo partition
+(`GZ_PARTITION`) and ROS domain (`ROS_DOMAIN_ID`), and is cleaned up by process group, so
+parallel trials never see each other. A mission trial takes about 200 s of simulated time,
+roughly 4 minutes of wall-clock time including startup.
+
+## Troubleshooting
+
+- **The first launch hangs at "Fetching".** The world downloads the Tugbot and warehouse models
+  from Gazebo Fuel; wait for it to finish once, with network access.
+- **`pkill -f` kills your own shell.** Patterns such as `gz sim` also match the shell command that
+  contains them. Use `scripts/stop_sim.sh`, which keeps the patterns out of the caller's command
+  line.
+- **Duplicate scans or doubled topic rates.** Nodes from an earlier launch are still running. Run
+  `scripts/stop_sim.sh`, which also stops `cloud_to_scan` and RViz.
+- **Nav2 never becomes active.** `nav.launch.py` must be started from the repository root,
+  because the default map path is relative. It also needs the simulator running (`/clock`, `/tf`).
+- **A mission trial records "no result".** The wall-clock limit (`WALL_TIMEOUT`, default 1500 s)
+  expired. The mission manager logs every 30 s which start condition it is still waiting for (sim
+  time, ground truth, `map → base_link`, action server); see `$LOG_DIR/mission_<trial>.log`.
+- **The simulation is slow.** Camera and point-cloud bridges are lazy. Check with `top` that no
+  stale `gz sim` processes remain.
+
+## Submission checklist
+
+- [x] Version-controlled ROS 2 workspace with documented dependencies (this README, `docs/00`)
+- [x] Robot description, Gazebo world, sensors and launch files (`worlds/`, `launch/`, `docs/02`)
+- [x] Topic, TF and odometry verification (`docs/01`, `docs/02`, `docs/evidence/`)
+- [x] P/PI/PID comparison and tuning plots (`docs/03`, `results/plots/m2_*`)
+- [x] Saved map, localization configuration, Nav2 parameters, RViz setup (`maps/`, `config/`, `docs/04`)
+- [x] Waypoint mission manager and obstacle/failure test evidence (`docs/05`)
+- [x] Raw trial data, analysis scripts, performance summary (`data/raw/`, `scripts/`, `docs/06`)
+- [x] One reproducible launch procedure and troubleshooting notes (above)
+- [ ] Demonstration video: `scripts/record_demo.sh` records one mission with an obstacle drop
+      from the RViz window into `results/demo/courier_demo.mp4` (4x speed); not yet recorded.
+- [x] Final technical explanation (`docs/07_architecture.md`)
 

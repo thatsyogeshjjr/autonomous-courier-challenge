@@ -130,7 +130,7 @@ Stage 2 is kept in the data and the table because that is what was run. Its desi
 sweep the integral and derivative gains at a proportional gain that was already unstable.
 
 **Why kp ≥ 1 oscillates.**
-- The measured wheel speed changes only every second sample (20 ms effective), and the
+- In steady state the measured wheel speed changes only every second sample (20 ms effective), and the
   correction is applied one sample later.
 - With the feedforward already providing the full command, a correction gain of 1 or more
   over-corrects every cycle, and the loop rings at the sampling rate.

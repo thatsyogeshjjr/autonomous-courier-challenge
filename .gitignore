@@ -85,3 +85,6 @@ Thumbs.db
 # Claude Code local settings
 # ---------------------------------------------------------------------------
 .claude/settings.local.json
+
+# Manual demo missions (scripts/sim_up.sh mission); experiment data lives in data/raw/m4, m5
+data/raw/manual/
