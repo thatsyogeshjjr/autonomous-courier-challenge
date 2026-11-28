@@ -1,0 +1,13 @@
+digraph tf {
+  graph [fontname="DejaVu Sans", bgcolor="white", pad=0.3, nodesep=0.5, ranksep=0.55];
+  node [fontname="DejaVu Sans", fontsize=13, shape=box, style="rounded,filled", fillcolor="#EAF2FB", color="#2E5C8A", penwidth=1.4, margin="0.18,0.08"];
+  edge [fontname="DejaVu Sans", fontsize=11, color="#444444", fontcolor="#222222", penwidth=1.2];
+  rankdir=LR;
+  node [shape=ellipse, fillcolor="#EAF2FB"];
+  map -> odom [label="AMCL\n(SLAM Toolbox when mapping)"];
+  odom -> base_link [label="Gazebo DiffDrive\nvia /tf"];
+  base_link -> front [label="static"];
+  base_link -> omni [label="static"];
+  front [label="tugbot/scan_front/scan_front"];
+  omni [label="tugbot/scan_omni/scan_omni"];
+}

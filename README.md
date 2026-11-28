@@ -80,29 +80,14 @@ One navigation goal, from the mission manager to the wheels and back through the
 component is explained, with its parameters and failure modes, in
 [`docs/07_architecture.md`](docs/07_architecture.md).
 
-```mermaid
-flowchart LR
-    mm["mission_manager<br/>(ours)"] -->|NavigateToPose| bt["bt_navigator"]
-    bt -->|ComputePathToPose| planner["planner_server<br/>NavFn"]
-    bt -->|FollowPath| ctrl["controller_server<br/>Regulated Pure Pursuit"]
-    ctrl --> cm["collision_monitor"]
-    cm -->|/cmd_vel| gz["Gazebo DiffDrive<br/>via ros_gz_bridge"]
-    gz -->|"/scan/front, /scan/back"| ctrl
-    gz -->|/scan/omni/points| c2s["cloud_to_scan<br/>(ours)"]
-    c2s -->|/scan/omni_2d| amcl["AMCL"]
-    gz -->|/odom, /tf| amcl
-    amcl -->|"map → odom"| planner
-```
+![Data flow from the mission manager through Nav2 to Gazebo and back through the sensors](docs/diagrams/architecture_dataflow.png)
 
 ## 🧭 Milestones
 
 Each milestone is a gate: it is marked passed only once its acceptance criteria and evidence are
 saved.
 
-```mermaid
-flowchart LR
-    M0["M0<br/>observability"] --> M1["M1<br/>kinematics"] --> M2["M2<br/>wheel PID"] --> M3["M3<br/>map, localize, plan"] --> M4["M4<br/>mission"] --> M5["M5<br/>experiments"]
-```
+![Milestones M0 to M5](docs/diagrams/milestones.png)
 
 |Milestone|Document|Status|
 |:-|:-|:-|
@@ -153,22 +138,14 @@ Each command starts fresh simulators, so it can be run from a clean shell. All r
 trials never see each other. A mission trial takes about 200 s of simulated time, roughly 4
 minutes of wall-clock time including startup.
 
-```mermaid
-flowchart LR
-    cfg[/"experiments.yaml"/] --> run["run_experiment.py"]
-    run --> t1["trial 1<br/>GZ_PARTITION + ROS_DOMAIN_ID"]
-    run --> t2["trial 2"]
-    run --> t3["trial n"]
-    t1 & t2 & t3 --> raw[("data/raw/")]
-    raw --> an["analyze_*.py"]
-    an --> out["results/reports<br/>results/plots"]
-```
+![Parallel trial pipeline from experiments.yaml to results](docs/diagrams/trial_pipeline.png)
 
 ## 📦 Repository layout
 
 |Path|What it holds|
 |:-|:-|
 |[`docs/`](docs)|Environment record and one document per milestone (`00`–`07`), with evidence in `docs/evidence/`|
+|[`docs/diagrams/`](docs/diagrams)|Graphviz sources (`.dot`) and rendered PNGs of every diagram; regenerate with `scripts/render_diagrams.sh`|
 |[`ros2_ws/src/courier_bringup/`](ros2_ws/src/courier_bringup)|The ROS 2 package: nodes, launch files, tests|
 |[`ros2_ws/src/courier_bringup/config/`](ros2_ws/src/courier_bringup/config)|Bridge, SLAM, Nav2, waypoint, obstacle and experiment parameters|
 |[`ros2_ws/src/courier_bringup/launch/`](ros2_ws/src/courier_bringup/launch)|Launch entry points: bridge, sensors, mapping, nav, mission|

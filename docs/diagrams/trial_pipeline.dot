@@ -1,0 +1,16 @@
+digraph pipe {
+  graph [fontname="DejaVu Sans", bgcolor="white", pad=0.3, nodesep=0.5, ranksep=0.55];
+  node [fontname="DejaVu Sans", fontsize=13, shape=box, style="rounded,filled", fillcolor="#EAF2FB", color="#2E5C8A", penwidth=1.4, margin="0.18,0.08"];
+  edge [fontname="DejaVu Sans", fontsize=11, color="#444444", fontcolor="#222222", penwidth=1.2];
+  rankdir=LR;
+  cfg [label="experiments.yaml", shape=note, fillcolor="#FFF8E1", color="#B08900"];
+  run [label=<<b>run_experiment.py</b><br/>--workers N>, fillcolor="#E8F5E9", color="#2E7D32"];
+  t1 [label=<trial 1<br/>own GZ_PARTITION<br/>+ ROS_DOMAIN_ID>];
+  t2 [label=<trial 2>];
+  tn [label=<trial n>];
+  raw [label="data/raw/", shape=cylinder, fillcolor="#F3E5F5", color="#6A1B9A"];
+  an [label="analyze_*.py", fillcolor="#E8F5E9", color="#2E7D32"];
+  out [label="results/reports\nresults/plots", shape=folder, fillcolor="#FFF8E1", color="#B08900"];
+  cfg -> run; run -> t1; run -> t2; run -> tn;
+  t1 -> raw; t2 -> raw; tn -> raw; raw -> an -> out;
+}

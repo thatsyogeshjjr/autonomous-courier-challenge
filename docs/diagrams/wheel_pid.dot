@@ -1,0 +1,20 @@
+digraph pid {
+  graph [fontname="DejaVu Sans", bgcolor="white", pad=0.3, nodesep=0.5, ranksep=0.55];
+  node [fontname="DejaVu Sans", fontsize=13, shape=box, style="rounded,filled", fillcolor="#EAF2FB", color="#2E5C8A", penwidth=1.4, margin="0.18,0.08"];
+  edge [fontname="DejaVu Sans", fontsize=11, color="#444444", fontcolor="#222222", penwidth=1.2];
+  rankdir=LR;
+  {rank=same; ref; js;}
+  {rank=same; ik; wv;}
+  ref [label="/cmd_vel_ref", shape=note, fillcolor="#FFF8E1", color="#B08900"];
+  js  [label="/joint_state", shape=note, fillcolor="#FFF8E1", color="#B08900"];
+  ik  [label="inverse kinematics"];
+  wv  [label="wheel velocity"];
+  pid [label=<<b>PID per wheel</b><br/>ω_out = ω_ref + correction>, fillcolor="#E8F5E9", color="#2E7D32"];
+  fk  [label="forward kinematics"];
+  cmd [label="/cmd_vel", shape=note, fillcolor="#FFF8E1", color="#B08900"];
+  dd  [label="DiffDrive plugin", fillcolor="#FDECEA", color="#B23B2E"];
+  ref -> ik; ik -> pid [label="ω_ref L/R"];
+  js -> wv; wv -> pid [label="ω_meas L/R"];
+  pid -> fk [label="ω_out L/R"]; fk -> cmd; cmd -> dd [label="ros_gz_bridge"];
+  {rank=same; cmd; dd;}
+}

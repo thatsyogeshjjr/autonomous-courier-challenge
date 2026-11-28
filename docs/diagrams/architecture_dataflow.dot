@@ -1,0 +1,34 @@
+digraph dataflow {
+  graph [fontname="DejaVu Sans", bgcolor="white", pad=0.3, nodesep=0.5, ranksep=0.55];
+  node [fontname="DejaVu Sans", fontsize=13, shape=box, style="rounded,filled", fillcolor="#EAF2FB", color="#2E5C8A", penwidth=1.4, margin="0.18,0.08"];
+  edge [fontname="DejaVu Sans", fontsize=11, color="#444444", fontcolor="#222222", penwidth=1.2];
+  rankdir=TB;
+  ours [shape=plaintext, style="", label="green = our nodes", fontcolor="#2E7D32"];
+  wp  [label="config/waypoints.yaml", shape=note, fillcolor="#FFF8E1", color="#B08900"];
+  mm  [label=<<b>mission_manager</b><br/>state machine, retries, safe stop>, fillcolor="#E8F5E9", color="#2E7D32"];
+  bt  [label=<<b>bt_navigator</b><br/>BT: replan at 1 Hz,<br/>recoveries on failure>];
+  pl  [label=<<b>planner_server (NavFn)</b><br/>global costmap (map):<br/>static + scan + inflation>];
+  ct  [label=<<b>controller_server (RPP)</b><br/>local costmap (odom):<br/>static + front/back scan>];
+  beh [label=<<b>behavior_server</b><br/>spin, back up, wait>];
+  cm  [label=<<b>collision_monitor</b><br/>slow zone 0.15 m/s ahead>];
+  gz  [label=<<b>ros_gz_bridge → Gazebo DiffDrive</b><br/>(v, ω) → wheel speeds → physics>, fillcolor="#FDECEA", color="#B23B2E"];
+  c2s [label=<<b>cloud_to_scan</b><br/>3D cloud → 2D scan>, fillcolor="#E8F5E9", color="#2E7D32"];
+  am  [label=<<b>AMCL</b><br/>likelihood field<br/>publishes map → odom<br/>(used by the planner and BT)>];
+  wp -> mm;
+  mm -> bt [label="  NavigateToPose\n  (action)"];
+  bt -> mm [label="  feedback: recoveries\n  result: SUCCEEDED / ABORTED", style=dashed];
+  bt -> pl [label="  ComputePathToPose"];
+  pl -> bt [label="  /plan", style=dashed];
+  bt -> ct [label="  FollowPath\n  (action)"];
+  ct -> cm [label="  cmd_vel_smoothed"];
+  beh -> cm [label="  cmd_vel_smoothed"];
+  bt -> beh [label="  recovery\n  behaviors", style=dotted];
+  cm -> gz [label="  /cmd_vel"];
+  mm -> gz [label="  safe stop:\n  zero /cmd_vel", style=dashed, color="#B23B2E", fontcolor="#B23B2E"];
+  gz -> ct [label="  /scan/front, /scan/back", constraint=false];
+  gz -> c2s [label="  /scan/omni/points"];
+  c2s -> am [label="  /scan/omni_2d"];
+  gz -> am [label="  /odom, /tf\n  (odom → base_link)"];
+  {rank=same; pl; ct;}
+  {rank=same; c2s; am;}
+}

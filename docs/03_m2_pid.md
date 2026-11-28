@@ -5,15 +5,7 @@
 The wheel-speed loop sits between the velocity command and the Tugbot's DiffDrive
 plugin. It is implemented in `ros2_ws/src/courier_bringup`:
 
-```mermaid
-flowchart LR
-    ref["/cmd_vel_ref"] -->|inverse kinematics| wref["ω_ref, L/R"]
-    js["/joint_state"] -->|wheel velocity| wmeas["ω_meas, L/R"]
-    wref --> pid["PID per wheel<br/>ω_out = ω_ref + correction"]
-    wmeas --> pid
-    pid -->|forward kinematics| cmd["/cmd_vel"]
-    cmd -->|ros_gz_bridge| dd["DiffDrive plugin"]
-```
+![Wheel-speed PID loop](diagrams/wheel_pid.png)
 
 - `courier_bringup/pid.py`: discrete PID with output limits and conditional-integration
   anti-windup.

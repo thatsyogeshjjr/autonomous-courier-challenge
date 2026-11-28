@@ -254,13 +254,7 @@ to (4, 0). Navigation and localization are reported active, with 0 recoveries.
 TF tree captured by `tf2_tools view_frames` with the nav stack running
 (`docs/evidence/m3/tf_tree.pdf`):
 
-```mermaid
-flowchart LR
-    map(["map"]) -->|AMCL| odom(["odom"])
-    odom -->|Gazebo DiffDrive| base(["base_link"])
-    base -->|static| front(["tugbot/scan_front/scan_front"])
-    base -->|static| omni(["tugbot/scan_omni/scan_omni"])
-```
+![TF tree: map, odom, base_link and the lidar frames](diagrams/tf_tree.png)
 
 | Transform | Published by | Rate and meaning |
 |---|---|---|

@@ -1,0 +1,14 @@
+digraph ms {
+  graph [fontname="DejaVu Sans", bgcolor="white", pad=0.3, nodesep=0.5, ranksep=0.55];
+  node [fontname="DejaVu Sans", fontsize=13, shape=box, style="rounded,filled", fillcolor="#EAF2FB", color="#2E5C8A", penwidth=1.4, margin="0.18,0.08"];
+  edge [fontname="DejaVu Sans", fontsize=11, color="#444444", fontcolor="#222222", penwidth=1.2];
+  rankdir=LR;
+  node [fillcolor="#E8F5E9", color="#2E7D32"];
+  M0 [label=<<b>M0</b><br/>observability>];
+  M1 [label=<<b>M1</b><br/>kinematics>];
+  M2 [label=<<b>M2</b><br/>wheel PID>];
+  M3 [label=<<b>M3</b><br/>map, localize, plan>];
+  M4 [label=<<b>M4</b><br/>mission>];
+  M5 [label=<<b>M5</b><br/>experiments>];
+  M0 -> M1 -> M2 -> M3 -> M4 -> M5;
+}

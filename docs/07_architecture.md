@@ -6,25 +6,7 @@ failure modes. All parameters quoted are in `ros2_ws/src/courier_bringup/config/
 
 ## Data flow
 
-```mermaid
-flowchart TD
-    wp[/"config/waypoints.yaml"/] --> mm["<b>mission_manager</b><br/>(M4, ours)"]
-    mm -->|"NavigateToPose (action)"| bt["<b>bt_navigator</b><br/>BT: replan at 1 Hz,<br/>recoveries on failure"]
-    bt -.->|"feedback: recoveries<br/>result: SUCCEEDED / ABORTED"| mm
-    bt -->|ComputePathToPose| planner["<b>planner_server (NavFn)</b><br/>global costmap (map):<br/>static + scan + inflation"]
-    planner -->|/plan| bt
-    bt -->|"FollowPath (action) with the plan"| ctrl["<b>controller_server (RPP)</b><br/>local costmap (odom):<br/>static + front/back scan"]
-    ctrl -->|cmd_vel_smoothed| cm["<b>collision_monitor</b><br/>slow zone 0.15 m/s ahead"]
-    beh["behavior_server"] -->|cmd_vel_smoothed| cm
-    cm -->|/cmd_vel| gz["<b>ros_gz_bridge → Gazebo DiffDrive</b><br/>(v, ω) → wheel speeds → physics"]
-    mm -->|"safe stop: zero /cmd_vel"| gz
-    gz -->|"/odom, /tf (odom→base_link), /joint_state"| amcl
-    gz -->|"/scan/front, /scan/back"| ctrl
-    gz -->|/scan/front| planner
-    gz -->|/scan/omni/points| c2s["<b>cloud_to_scan</b><br/>(ours)"]
-    c2s -->|/scan/omni_2d| amcl["<b>AMCL: map→odom</b><br/>(likelihood field)"]
-    amcl -->|"map → odom"| planner
-```
+![Data flow from the mission manager through Nav2 to Gazebo and back through the sensors](diagrams/architecture_dataflow.png)
 
 The control layers are deliberately separate, as the challenge requires:
 
@@ -121,13 +103,7 @@ The control layers are deliberately separate, as the challenge requires:
 
 See docs/04, "Frames and transforms":
 
-```mermaid
-flowchart LR
-    map(["map"]) -->|AMCL| odom(["odom"])
-    odom -->|DiffDrive| base(["base_link"])
-    base -->|static| front(["front lidar"])
-    base -->|static| omni(["omni lidar"])
-```
+![TF tree: map, odom, base_link and the lidar frames](diagrams/tf_tree.png)
 
 The planner and the BT work in `map`. The controller, the local costmap and the behaviors work
 in `odom`, which is continuous.
