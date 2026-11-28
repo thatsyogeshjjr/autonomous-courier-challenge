@@ -1,103 +1,220 @@
+<a name="top"></a>
+
 # Autonomous Courier Challenge
 
-A milestone-gated ROS 2 and Gazebo experiment for a differential-drive robot
-that maps an indoor environment, navigates to at least five waypoints, responds
-to obstacles, and records quantitative performance.
+[![ROS 2](https://img.shields.io/badge/ROS_2-Jazzy-22314E?logo=ros)](https://docs.ros.org/en/jazzy/)
+[![Gazebo](https://img.shields.io/badge/Gazebo-Harmonic-F58113)](https://gazebosim.org/docs/harmonic)
+[![Nav2](https://img.shields.io/badge/Nav2-1.3-2E86C1)](https://docs.nav2.org/)
+[![OS](https://img.shields.io/badge/OS-Ubuntu_24.04-E95420?logo=ubuntu&logoColor=white)](docs/00_environment.md)
+[![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)](docs/00_environment.md)
+[![Tests](https://img.shields.io/badge/colcon_test-29_passed-brightgreen)](ros2_ws/src/courier_bringup/test)
+[![Milestones](https://img.shields.io/badge/milestones-M0--M5_passed-brightgreen)](#-milestones)
 
-## Planned stack
+A differential-drive courier robot, built milestone by milestone in ROS 2 and Gazebo. It maps an
+indoor warehouse, localizes in the map, drives a six-goal delivery route, reacts to obstacles, and
+records every run as data.
 
-- ROS 2 and a compatible Gazebo release
-- Nav2 for planning, local control, and navigation behaviors
-- SLAM Toolbox for mapping (where supported by the selected ROS distribution)
-- ros2_control / diff-drive controller where compatible with the chosen simulator
-- Python analysis scripts for repeatable trials
+📑 Every number in this repository comes from a real simulation run, and failures are recorded
+alongside successes. Start with the [architecture and technical defense](docs/07_architecture.md).
 
-Verify the installed OS, ROS distribution, Gazebo version, and package compatibility
-before installing dependencies. Do not replace a working ROS installation merely
-to match a suggested version.
+![RViz view of the robot navigating the warehouse map](results/plots/m3_rviz.png)
 
-## Repository layout
+## Table of Contents
 
-- `docs/`: environment record and one document per milestone (`00`–`07`)
-- `ros2_ws/src/courier_bringup/config/`: bridge, SLAM, Nav2 and mission parameters
-- `ros2_ws/src/courier_bringup/launch/`: launch entry points
-- `worlds/`: Gazebo worlds
-- `maps/`: saved maps
-- `data/raw/`: unmodified trial data, one folder per milestone
-- `data/legacy/`: early exploratory artifacts kept for reference
-- `results/`: plots and reports
-- `scripts/`: data collection and analysis helpers
-- `ros2_ws/src/`: ROS 2 packages
+- [About](#-about)
+- [Quickstart](#-quickstart)
+- [Architecture](#-architecture)
+- [Milestones](#-milestones)
+- [Results](#-results)
+- [Reproducing the results](#-reproducing-the-results)
+- [Repository layout](#-repository-layout)
+- [Documentation](#-documentation)
+- [Troubleshooting](#-troubleshooting)
+- [Submission checklist](#-submission-checklist)
 
-## Milestones
+## 🚀 About
 
-| Milestone | Document | Status |
-|---|---|---|
-| M0: workspace and ROS 2 observability | `docs/01_m0_observability.md` | passed |
-| M1: robot model, kinematics, simulation | `docs/02_m1_kinematics.md` | passed |
-| M2: wheel-speed P/PI/PID | `docs/03_m2_pid.md` | passed (after the tuning re-test) |
-| M3: mapping, localization, planning | `docs/04_m3_localization_planning.md` | passed (after two controlled changes) |
-| M4: waypoint mission and recovery | `docs/05_m4_mission.md` | passed (gate set 10/10; one collision found and fixed) |
-| M5: controlled experiments | `docs/06_m5_experiments.md` | passed: experiments A–E complete, demo recorded |
-| Architecture and technical defense | `docs/07_architecture.md` | |
+- **Robot and world:** the Tugbot differential-drive platform in the Gazebo Fuel warehouse world,
+  with front, back and omni lidars bridged into ROS 2 by `ros_gz_bridge`.
+- **Mapping and localization:** SLAM Toolbox builds the map; AMCL localizes on a 2D scan derived
+  from the omni lidar point cloud by our `cloud_to_scan` node.
+- **Navigation:** Nav2 with the NavFn planner, Regulated Pure Pursuit controller and a collision
+  monitor that slows the robot when something is close ahead.
+- **Mission:** our `mission_manager` drives six waypoints through the `NavigateToPose` action,
+  retries or skips failed goals, stops safely on repeated failure, and logs each trial to CSV.
+- **Control:** a wheel-speed P/PI/PID loop (`wheel_pid`) tuned and compared in M2.
+- **Experiments:** a parallel trial runner that isolates every trial in its own Gazebo partition
+  and ROS domain, used for the M4 gate set and the five M5 experiments.
 
-A milestone is not marked complete until its acceptance criteria and evidence are saved. Failures
-are recorded alongside successes, including failed first attempts.
-
-## Initial setup
+## ⚡ Quickstart
 
 Tested on Ubuntu 24.04 with ROS 2 Jazzy and Gazebo Harmonic (exact versions in
-`docs/00_environment.md`). Required Jazzy packages: `ros-jazzy-ros-gz`,
-`ros-jazzy-navigation2`, `ros-jazzy-nav2-bringup`, `ros-jazzy-slam-toolbox`.
-Python analysis uses `numpy`, `matplotlib` and `pyyaml`.
+[`docs/00_environment.md`](docs/00_environment.md)). Install the Jazzy packages, then build:
 
 ```bash
+sudo apt install ros-jazzy-ros-gz ros-jazzy-navigation2 ros-jazzy-nav2-bringup ros-jazzy-slam-toolbox
+pip install numpy matplotlib pyyaml        # analysis scripts
+
 source /opt/ros/jazzy/setup.bash
 cd ros2_ws && colcon build --symlink-install && cd ..
 source ros2_ws/install/setup.bash
 ```
 
-The world pulls the Tugbot and warehouse models from Gazebo Fuel on first launch,
-so the first start needs network access and can take a minute.
-
-## Launching
-
 One command starts the headless simulator and a stack (run from the repository root):
 
 ```bash
-scripts/sim_up.sh bridge    # simulator + Gazebo<->ROS bridge (M0-M2)
-scripts/sim_up.sh mapping   # + SLAM Toolbox (M3 mapping)
-scripts/sim_up.sh nav       # + map server, AMCL, Nav2 on maps/courier_map.yaml (M3)
-scripts/sim_up.sh nav rviz:=true   # same, with RViz (config/nav.rviz)
-scripts/sim_up.sh mission   # + the waypoint mission manager: drives the 6-goal route once (M4)
+scripts/sim_up.sh bridge             # simulator + Gazebo<->ROS bridge (M0-M2)
+scripts/sim_up.sh mapping            # + SLAM Toolbox (M3 mapping)
+scripts/sim_up.sh nav                # + map server, AMCL, Nav2 on maps/courier_map.yaml (M3)
+scripts/sim_up.sh nav rviz:=true     # same, with RViz (config/nav.rviz)
+scripts/sim_up.sh mission            # + the mission manager: drives the 6-goal route once (M4)
 ```
 
-Inspect the running system with `scripts/inspect_system.sh`. Stop everything with
-`scripts/stop_sim.sh`.
+Inspect the running system with `scripts/inspect_system.sh`, and stop everything with
+`scripts/stop_sim.sh`. The world pulls the Tugbot and warehouse models from Gazebo Fuel on first
+launch, so the first start needs network access and can take a minute.
 
-## Reproducing the results
+## 🏗 Architecture
+
+One navigation goal, from the mission manager to the wheels and back through the sensors. Each
+component is explained, with its parameters and failure modes, in
+[`docs/07_architecture.md`](docs/07_architecture.md).
+
+```mermaid
+flowchart LR
+    mm["mission_manager<br/>(ours)"] -->|NavigateToPose| bt["bt_navigator"]
+    bt -->|ComputePathToPose| planner["planner_server<br/>NavFn"]
+    bt -->|FollowPath| ctrl["controller_server<br/>Regulated Pure Pursuit"]
+    ctrl --> cm["collision_monitor"]
+    cm -->|/cmd_vel| gz["Gazebo DiffDrive<br/>via ros_gz_bridge"]
+    gz -->|"/scan/front, /scan/back"| ctrl
+    gz -->|/scan/omni/points| c2s["cloud_to_scan<br/>(ours)"]
+    c2s -->|/scan/omni_2d| amcl["AMCL"]
+    gz -->|/odom, /tf| amcl
+    amcl -->|"map → odom"| planner
+```
+
+## 🧭 Milestones
+
+Each milestone is a gate: it is marked passed only once its acceptance criteria and evidence are
+saved.
+
+```mermaid
+flowchart LR
+    M0["M0<br/>observability"] --> M1["M1<br/>kinematics"] --> M2["M2<br/>wheel PID"] --> M3["M3<br/>map, localize, plan"] --> M4["M4<br/>mission"] --> M5["M5<br/>experiments"]
+```
+
+|Milestone|Document|Status|
+|:-|:-|:-|
+|M0: workspace and ROS 2 observability|[`docs/01_m0_observability.md`](docs/01_m0_observability.md)|passed|
+|M1: robot model, kinematics, simulation|[`docs/02_m1_kinematics.md`](docs/02_m1_kinematics.md)|passed|
+|M2: wheel-speed P/PI/PID|[`docs/03_m2_pid.md`](docs/03_m2_pid.md)|passed (after the tuning re-test)|
+|M3: mapping, localization, planning|[`docs/04_m3_localization_planning.md`](docs/04_m3_localization_planning.md)|passed (after two controlled changes)|
+|M4: waypoint mission and recovery|[`docs/05_m4_mission.md`](docs/05_m4_mission.md)|passed (gate set 10/10; one collision found and fixed)|
+|M5: controlled experiments|[`docs/06_m5_experiments.md`](docs/06_m5_experiments.md)|passed: experiments A–E complete, demo recorded|
+|Architecture and technical defense|[`docs/07_architecture.md`](docs/07_architecture.md)|complete|
+
+## 📊 Results
+
+Headline numbers, each a mean ± sample standard deviation over 10 full missions unless noted.
+The full tables are in [`results/reports/m5_tables.md`](results/reports/m5_tables.md).
+
+|Experiment|Finding|
+|:-|:-|
+|M4 gate set (baseline)|10/10 missions succeeded in 195.8 ± 2.1 s, final goal error 0.133 ± 0.019 m, no collisions|
+|A: P / PI / PID|PI (kp 0.5, ki 1.0) selected: tracking RMSE 1.30 % of command, versus 1.38 % for P and 5.06 % for PID|
+|B: maximum speed|0.2 / 0.3 / 0.5 m/s gave 281.4 / 195.8 / 126.0 s, all 10/10, path tracking error unchanged|
+|C: global planner|NavFn, NavFn A\*, Smac 2D and Theta\* all planned 60/60 legs; routes 52.97–53.70 m|
+|D: odometry noise|10/10 at both noise levels; AMCL absorbed the drift, final goal error unchanged|
+|E: obstacle density|10/10 with four boxes on the route: +3.5 s mission time, no collisions|
+
+The demo video [`results/demo/courier_demo.mp4`](results/demo/courier_demo.mp4) shows one full
+mission (6/6 goals, 196 s) with a box dropped onto the route, recorded from RViz at 4x speed.
+
+## 🔁 Reproducing the results
 
 Each command starts fresh simulators, so it can be run from a clean shell. All results land in
 `data/raw/` and are turned into tables and plots by the `analyze_*` scripts.
 
-| What | Command | Analysis |
-|---|---|---|
-| M1 kinematic check | `scripts/run_m1_kinematics.sh` | `scripts/analyze_m1.py` |
-| M2 step tests (first pass) | `scripts/run_m2_pid.sh` | `scripts/analyze_m2.py` |
-| M2 tuning and windup | `python3 scripts/run_m2_tuning.py --workers 2` | `scripts/analyze_m2_tuning.py` |
-| M3 map | `scripts/run_m3_mapping.sh omni_seed1 600 1` | `scripts/map_coverage.py` |
-| M3 localization | `scripts/run_m3_localization.sh <label> [params] [map]` | `scripts/analyze_m3.py` |
-| M3 obstacle check | `scripts/sim_up.sh nav`, then `python3 scripts/obstacle_check.py` | (prints and writes CSV) |
-| **M4 baseline (reviewer test)** | `python3 scripts/run_experiment.py --matrix ros2_ws/src/courier_bringup/config/m4_trials.yaml --data-dir $PWD/data/raw/m4_gate --only baseline` | `scripts/analyze_m4.py data/raw/m4_gate m4_gate` |
-| M5 matrix (tests B, D, E) | `python3 scripts/run_experiment.py --workers 3` | `scripts/analyze_m5.py` |
-| M5 test C (planners) | `scripts/run_planner_benchmark.sh 10` | `scripts/analyze_m5.py` |
+|What|Command|Analysis|
+|:-|:-|:-|
+|M1 kinematic check|`scripts/run_m1_kinematics.sh`|`scripts/analyze_m1.py`|
+|M2 step tests (first pass)|`scripts/run_m2_pid.sh`|`scripts/analyze_m2.py`|
+|M2 tuning and windup|`python3 scripts/run_m2_tuning.py --workers 2`|`scripts/analyze_m2_tuning.py`|
+|M3 map|`scripts/run_m3_mapping.sh omni_seed1 600 1`|`scripts/map_coverage.py`|
+|M3 localization|`scripts/run_m3_localization.sh <label> [params] [map]`|`scripts/analyze_m3.py`|
+|M3 obstacle check|`scripts/sim_up.sh nav`, then `python3 scripts/obstacle_check.py`|(prints and writes CSV)|
+|**M4 baseline (reviewer test)**|`python3 scripts/run_experiment.py --matrix ros2_ws/src/courier_bringup/config/m4_trials.yaml --data-dir $PWD/data/raw/m4_gate --only baseline`|`scripts/analyze_m4.py data/raw/m4_gate m4_gate`|
+|M5 matrix (tests B, D, E)|`python3 scripts/run_experiment.py --workers 3`|`scripts/analyze_m5.py`|
+|M5 test C (planners)|`scripts/run_planner_benchmark.sh 10`|`scripts/analyze_m5.py`|
 
 `run_experiment.py` runs trials in parallel. Every trial gets its own Gazebo partition
-(`GZ_PARTITION`) and ROS domain (`ROS_DOMAIN_ID`), and is cleaned up by process group, so
-parallel trials never see each other. A mission trial takes about 200 s of simulated time,
-roughly 4 minutes of wall-clock time including startup.
+(`GZ_PARTITION`) and ROS domain (`ROS_DOMAIN_ID`) and is cleaned up by process group, so parallel
+trials never see each other. A mission trial takes about 200 s of simulated time, roughly 4
+minutes of wall-clock time including startup.
 
-## Troubleshooting
+```mermaid
+flowchart LR
+    cfg[/"experiments.yaml"/] --> run["run_experiment.py"]
+    run --> t1["trial 1<br/>GZ_PARTITION + ROS_DOMAIN_ID"]
+    run --> t2["trial 2"]
+    run --> t3["trial n"]
+    t1 & t2 & t3 --> raw[("data/raw/")]
+    raw --> an["analyze_*.py"]
+    an --> out["results/reports<br/>results/plots"]
+```
+
+## 📦 Repository layout
+
+|Path|What it holds|
+|:-|:-|
+|[`docs/`](docs)|Environment record and one document per milestone (`00`–`07`), with evidence in `docs/evidence/`|
+|[`ros2_ws/src/courier_bringup/`](ros2_ws/src/courier_bringup)|The ROS 2 package: nodes, launch files, tests|
+|[`ros2_ws/src/courier_bringup/config/`](ros2_ws/src/courier_bringup/config)|Bridge, SLAM, Nav2, waypoint, obstacle and experiment parameters|
+|[`ros2_ws/src/courier_bringup/launch/`](ros2_ws/src/courier_bringup/launch)|Launch entry points: bridge, sensors, mapping, nav, mission|
+|[`worlds/`](worlds), [`maps/`](maps)|Gazebo worlds and the saved map|
+|[`scripts/`](scripts)|Simulator control, trial runners and analysis|
+|[`data/raw/`](data/raw)|Unmodified trial data, one folder per milestone or experiment|
+|[`data/legacy/`](data/legacy)|Early exploratory artifacts kept for reference|
+|[`results/`](results)|Plots, report tables and the demo video|
+
+The nodes in `courier_bringup`:
+
+|Node|What it does|
+|:-|:-|
+|`mission_manager`|Waypoint state machine over `NavigateToPose`, retries, safe stop, per-trial CSV logging|
+|`cloud_to_scan`|Flattens the omni lidar point cloud into a 2D scan for AMCL|
+|`wheel_pid`|Per-wheel P/PI/PID speed loop (M2)|
+|`odom_noise`|Adds seeded Gaussian drift to odometry for experiment D|
+|`square_trajectory`|Open-loop square drive for the M1 kinematic check|
+
+## 📚 Documentation
+
+### Setup and observability
+
+[`docs/00_environment.md`](docs/00_environment.md) records the exact OS, ROS and Gazebo versions.
+[`docs/01_m0_observability.md`](docs/01_m0_observability.md) shows the topics, TF tree and
+introspection commands.
+
+### Control and navigation
+
+[`docs/02_m1_kinematics.md`](docs/02_m1_kinematics.md) checks commanded against measured motion,
+[`docs/03_m2_pid.md`](docs/03_m2_pid.md) compares the wheel controllers, and
+[`docs/04_m3_localization_planning.md`](docs/04_m3_localization_planning.md) covers the map,
+localization accuracy, obstacle detection and frames.
+
+### Missions and experiments
+
+[`docs/05_m4_mission.md`](docs/05_m4_mission.md) explains the mission manager and how each failure
+was read from the event logs. [`docs/06_m5_experiments.md`](docs/06_m5_experiments.md) gives the
+method, results and limits of experiments A–E.
+
+### Technical defense
+
+[`docs/07_architecture.md`](docs/07_architecture.md) traces a goal through every layer and links
+each claim to the data that measures it.
+
+## 🛠 Troubleshooting
 
 - **The first launch hangs at "Fetching".** The world downloads the Tugbot and warehouse models
   from Gazebo Fuel; wait for it to finish once, with network access.
@@ -114,7 +231,7 @@ roughly 4 minutes of wall-clock time including startup.
 - **The simulation is slow.** Camera and point-cloud bridges are lazy. Check with `top` that no
   stale `gz sim` processes remain.
 
-## Submission checklist
+## ✅ Submission checklist
 
 - [x] Version-controlled ROS 2 workspace with documented dependencies (this README, `docs/00`)
 - [x] Robot description, Gazebo world, sensors and launch files (`worlds/`, `launch/`, `docs/02`)
@@ -129,3 +246,4 @@ roughly 4 minutes of wall-clock time including startup.
       `scripts/record_demo.sh`; trial log in `data/raw/demo/`.
 - [x] Final technical explanation (`docs/07_architecture.md`)
 
+[Back to top](#top)

@@ -254,9 +254,12 @@ to (4, 0). Navigation and localization are reported active, with 0 recoveries.
 TF tree captured by `tf2_tools view_frames` with the nav stack running
 (`docs/evidence/m3/tf_tree.pdf`):
 
-```
-map ──(AMCL)──▶ odom ──(Gazebo DiffDrive)──▶ base_link ──(static)──▶ tugbot/scan_front/scan_front
-                                                         └─(static)──▶ tugbot/scan_omni/scan_omni
+```mermaid
+flowchart LR
+    map(["map"]) -->|AMCL| odom(["odom"])
+    odom -->|Gazebo DiffDrive| base(["base_link"])
+    base -->|static| front(["tugbot/scan_front/scan_front"])
+    base -->|static| omni(["tugbot/scan_omni/scan_omni"])
 ```
 
 | Transform | Published by | Rate and meaning |
