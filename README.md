@@ -38,7 +38,7 @@ to match a suggested version.
 | M2: wheel-speed P/PI/PID | `docs/03_m2_pid.md` | passed (after the tuning re-test) |
 | M3: mapping, localization, planning | `docs/04_m3_localization_planning.md` | passed (after two controlled changes) |
 | M4: waypoint mission and recovery | `docs/05_m4_mission.md` | passed (gate set 10/10; one collision found and fixed) |
-| M5: controlled experiments | `docs/06_m5_experiments.md` | experiments complete (A–E); demo video pending |
+| M5: controlled experiments | `docs/06_m5_experiments.md` | passed: experiments A–E complete, demo recorded |
 | Architecture and technical defense | `docs/07_architecture.md` | |
 
 A milestone is not marked complete until its acceptance criteria and evidence are saved. Failures
@@ -124,7 +124,8 @@ roughly 4 minutes of wall-clock time including startup.
 - [x] Waypoint mission manager and obstacle/failure test evidence (`docs/05`)
 - [x] Raw trial data, analysis scripts, performance summary (`data/raw/`, `scripts/`, `docs/06`)
 - [x] One reproducible launch procedure and troubleshooting notes (above)
-- [ ] Demonstration video: `scripts/record_demo.sh` records one mission with an obstacle drop
-      from the RViz window into `results/demo/courier_demo.mp4` (4x speed); not yet recorded.
+- [x] Demonstration video: `results/demo/courier_demo.mp4` (50 s, 4x speed). One full mission
+      (6/6 goals, 196 s) with a box dropped onto leg 2, recorded from the RViz window by
+      `scripts/record_demo.sh`; trial log in `data/raw/demo/`.
 - [x] Final technical explanation (`docs/07_architecture.md`)
 

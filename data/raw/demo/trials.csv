@@ -1,0 +1,2 @@
+trial_id,config_id,controller_gains,planner,speed_limit_mps,noise,obstacles,success,termination,goals_total,goals_reached,mission_time_s,planned_len_m,actual_len_m,path_efficiency,min_clearance_m,collision,nav2_recoveries,mission_retries,recovery_events,final_goal_err_m,final_loc_err_m,max_goal_err_m,goal_outcomes
+demo,demo,n/a,NavFn,0.3,none,late:route_block,1,DONE,6,6,196.10,53.277,52.411,1.017,0.292,0,0,0,0,0.184,0.096,0.233,SUCCEEDED SUCCEEDED SUCCEEDED SUCCEEDED SUCCEEDED SUCCEEDED
