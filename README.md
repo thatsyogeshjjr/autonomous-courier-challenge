@@ -22,6 +22,7 @@ alongside successes. Start with the [architecture and technical defense](docs/07
 ## Table of Contents
 
 - [About](#-about)
+- [Demo](#-demo)
 - [Quickstart](#-quickstart)
 - [Architecture](#-architecture)
 - [Milestones](#-milestones)
@@ -45,6 +46,16 @@ alongside successes. Start with the [architecture and technical defense](docs/07
 - **Control:** a wheel-speed P/PI/PID loop (`wheel_pid`) tuned and compared in M2.
 - **Experiments:** a parallel trial runner that isolates every trial in its own Gazebo partition
   and ROS domain, used for the M4 gate set and the five M5 experiments.
+
+## 🎬 Demo
+
+Both videos are captured window by window (terminal and RViz only, never the whole screen). Click
+a thumbnail to watch on YouTube.
+
+|Ground-up run: clone, build, launch, mission (84 s)|One mission in RViz (50 s, 4x speed)|
+|:-:|:-:|
+|[![Ground-up demo: clone, build, launch and run the courier mission](https://img.youtube.com/vi/takO3kDw5lE/hqdefault.jpg)](https://youtu.be/takO3kDw5lE)|[![Courier mission in RViz with an obstacle dropped onto the route](https://img.youtube.com/vi/L2wcketPHs0/hqdefault.jpg)](https://youtu.be/L2wcketPHs0)|
+|A fresh terminal clones the repository, builds it, launches the stack with `scripts/sim_up.sh mission rviz:=true`, drops a box onto leg 2 from a second pane, and prints the trial result: 6/6 goals, 204.6 s, no collision. Typing plays in real time and waiting is sped up 4–8x. Recorded by `scripts/record_demo_full.sh` in a nested Xephyr desktop; data in `data/raw/demo_full/`.|One full mission (6/6 goals, 196 s) with the same box dropped onto leg 2. Recorded from the RViz window by `scripts/record_demo.sh`; data in `data/raw/demo/`.|
 
 ## ⚡ Quickstart
 
@@ -113,17 +124,6 @@ The full tables are in [`results/reports/m5_tables.md`](results/reports/m5_table
 |D: odometry noise|10/10 at both noise levels; AMCL absorbed the drift, final goal error unchanged|
 |E: obstacle density|10/10 with four boxes on the route: +3.5 s mission time, no collisions|
 
-Two demo videos, both captured window by window (terminal and RViz only, never the whole screen):
-
-- [`results/demo/courier_demo_full.mp4`](results/demo/courier_demo_full.mp4) (84 s): the ground-up
-  run. In a fresh terminal it clones the repository, builds it, launches the stack with
-  `scripts/sim_up.sh mission rviz:=true`, drops a box onto leg 2 from a second terminal while the
-  robot drives, and prints the trial result (6/6 goals, 204.6 s, no collision; data in
-  `data/raw/demo_full/`). Typing plays in real time and waiting is sped up 4–8x, as the caption
-  shows. Recorded by `scripts/record_demo_full.sh` inside a nested Xephyr desktop.
-- [`results/demo/courier_demo.mp4`](results/demo/courier_demo.mp4) (50 s, 4x speed): RViz only,
-  one full mission (6/6 goals, 196 s) with the same box drop.
-
 ## 🔁 Reproducing the results
 
 Each command starts fresh simulators, so it can be run from a clean shell. All results land in
@@ -161,7 +161,7 @@ minutes of wall-clock time including startup.
 |[`scripts/`](scripts)|Simulator control, trial runners and analysis|
 |[`data/raw/`](data/raw)|Unmodified trial data, one folder per milestone or experiment|
 |[`data/legacy/`](data/legacy)|Early exploratory artifacts kept for reference|
-|[`results/`](results)|Plots, report tables and the demo video|
+|[`results/`](results)|Plots, report tables and the demo video files|
 
 The nodes in `courier_bringup`:
 
@@ -226,11 +226,8 @@ each claim to the data that measures it.
 - [x] Waypoint mission manager and obstacle/failure test evidence (`docs/05`)
 - [x] Raw trial data, analysis scripts, performance summary (`data/raw/`, `scripts/`, `docs/06`)
 - [x] One reproducible launch procedure and troubleshooting notes (above)
-- [x] Demonstration videos (see [Results](#-results)):
-      `results/demo/courier_demo_full.mp4`, the ground-up run from clone to trial result
-      (`scripts/record_demo_full.sh`, data in `data/raw/demo_full/`), and
-      `results/demo/courier_demo.mp4`, one mission in RViz (`scripts/record_demo.sh`, data in
-      `data/raw/demo/`)
+- [x] Demonstration videos ([Demo](#-demo)): the [ground-up run](https://youtu.be/takO3kDw5lE)
+      from clone to trial result, and [one mission in RViz](https://youtu.be/L2wcketPHs0)
 - [x] Final technical explanation (`docs/07_architecture.md`)
 
 [Back to top](#top)
