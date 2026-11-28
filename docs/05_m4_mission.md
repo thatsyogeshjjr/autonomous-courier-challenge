@@ -188,6 +188,13 @@ All 17 trials again: `data/raw/m4_run2/`, `results/reports/m4_run2_mission_summa
 - **Remedy** (`mission_manager._watchdog`). If sim time is still 0 when the watchdog fires,
   the node toggles `use_sim_time` off and on. That makes rclpy destroy and recreate the clock
   subscription.
+- **Remedy test** (`scripts/test_clock_watchdog.sh`, no simulator, isolated domain):
+  - The node is started with `use_sim_time` and no `/clock` publisher.
+  - At 30 s the watchdog logs `no /clock received: recreating the clock subscription`.
+  - A clock publisher is then started. At the next watchdog the node reports sim time 21.0 s.
+  - So the toggle leaves the node on a working clock. What this test cannot reproduce is the
+    original missed match under parallel load. In the 23 parallel trials that ran after the
+    remedy was added, no stall occurred.
 - **How the failed trials are counted:**
   - A no-result trial is reported as such and never counted as a navigation success.
   - For M5 the affected trials were re-run with the same id and seed (`data/raw/m5_reruns/`).
@@ -207,4 +214,5 @@ All 17 trials again: `data/raw/m4_run2/`, `results/reports/m4_run2_mission_summa
 **M4 passed.**
 - All criteria are met.
 - **Open issue: the harness `/clock` stall.** It is a test-infrastructure problem, not a
-  navigation one. A remedy is in place, but it has not yet been observed acting.
+  navigation one. The remedy is verified in isolation (`scripts/test_clock_watchdog.sh`), but it
+  has not yet been seen acting during a real stall.
