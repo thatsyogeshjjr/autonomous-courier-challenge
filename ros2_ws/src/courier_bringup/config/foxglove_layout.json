@@ -1,0 +1,215 @@
+{
+  "configById": {
+    "3D!courier": {
+      "foxglovePanelTitle": "Map frame: map, costmaps, scan, AMCL, plans",
+      "cameraState": {
+        "perspective": false,
+        "distance": 25,
+        "phi": 0.0,
+        "thetaOffset": 0.0,
+        "targetOffset": [
+          -2.0,
+          0.5,
+          0
+        ],
+        "target": [
+          0,
+          0,
+          0
+        ],
+        "targetOrientation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "fovy": 45,
+        "near": 0.5,
+        "far": 5000
+      },
+      "followMode": "follow-none",
+      "followTf": "map",
+      "scene": {
+        "enableStats": false,
+        "backgroundColor": "#15171c",
+        "labelScaleFactor": 0,
+        "transforms": {
+          "showLabel": false,
+          "axisScale": 0.4
+        }
+      },
+      "transforms": {},
+      "topics": {
+        "/map": {
+          "visible": true,
+          "colorMode": "custom",
+          "minColor": "#2b303bff",
+          "maxColor": "#d8dce4ff",
+          "unknownColor": "#00000000",
+          "invalidColor": "#00000000",
+          "alpha": 1
+        },
+        "/local_costmap/costmap": {
+          "visible": true,
+          "colorMode": "costmap",
+          "alpha": 0.55
+        },
+        "/scan/front": {
+          "visible": true,
+          "pointSize": 4,
+          "colorMode": "flat",
+          "flatColor": "#ff3b3b"
+        },
+        "/scan/omni_2d": {
+          "visible": false
+        },
+        "/particle_cloud": {
+          "visible": true,
+          "type": "arrow",
+          "arrowScale": [
+            0.25,
+            0.04,
+            0.04
+          ],
+          "color": "#4fc3f799"
+        },
+        "/plan": {
+          "visible": true,
+          "type": "line",
+          "lineWidth": 0.06,
+          "gradient": [
+            "#00e676",
+            "#00e676"
+          ]
+        },
+        "/local_costmap/published_footprint": {
+          "visible": true,
+          "color": "#ffffff"
+        },
+        "/amcl_pose": {
+          "visible": true,
+          "type": "arrow",
+          "arrowScale": [
+            0.8,
+            0.12,
+            0.12
+          ],
+          "color": "#ff9800",
+          "showCovariance": true,
+          "covarianceColor": "#ff980055"
+        }
+      },
+      "layers": {},
+      "publish": {
+        "type": "point"
+      },
+      "imageMode": {}
+    },
+    "Plot!speed": {
+      "showXAxisLabels": true,
+      "showYAxisLabels": true,
+      "showLegend": true,
+      "legendDisplay": "floating",
+      "showPlotValuesInLegend": false,
+      "isSynced": true,
+      "xAxisVal": "timestamp",
+      "sidebarDimension": 240,
+      "minYValue": -1.0,
+      "maxYValue": 1.0,
+      "foxglovePanelTitle": "Commanded velocity (/cmd_vel)",
+      "paths": [
+        {
+          "value": "/cmd_vel.linear.x",
+          "enabled": true,
+          "timestampMethod": "receiveTime",
+          "label": "linear x (m/s)",
+          "color": "#4fc3f7"
+        },
+        {
+          "value": "/cmd_vel.angular.z",
+          "enabled": true,
+          "timestampMethod": "receiveTime",
+          "label": "angular z (rad/s)",
+          "color": "#ffb74d"
+        }
+      ]
+    },
+    "Plot!distances": {
+      "showXAxisLabels": true,
+      "showYAxisLabels": true,
+      "showLegend": true,
+      "legendDisplay": "floating",
+      "showPlotValuesInLegend": false,
+      "isSynced": true,
+      "xAxisVal": "timestamp",
+      "sidebarDimension": 240,
+      "minYValue": 0.0,
+      "foxglovePanelTitle": "Distances (m)",
+      "paths": [
+        {
+          "value": "/studio_script/goal_distance.distance_m",
+          "enabled": true,
+          "timestampMethod": "receiveTime",
+          "label": "straight-line distance to goal",
+          "color": "#00e676"
+        },
+        {
+          "value": "/studio_script/front_min_range.min_range_m",
+          "enabled": true,
+          "timestampMethod": "receiveTime",
+          "label": "closest front lidar return",
+          "color": "#ff5252"
+        },
+        {
+          "value": "/studio_script/amcl_error.error_m",
+          "enabled": true,
+          "timestampMethod": "receiveTime",
+          "label": "AMCL error vs ground truth",
+          "color": "#ce93d8"
+        }
+      ]
+    },
+    "RosOut!mission": {
+      "foxglovePanelTitle": "Mission manager log",
+      "searchTerms": [
+        "mission_manager"
+      ],
+      "minLogLevel": 2,
+      "topicToRender": "/rosout"
+    }
+  },
+  "globalVariables": {},
+  "userNodes": {
+    "courier-min-range": {
+      "name": "front_min_range",
+      "sourceCode": "// Closest front-lidar return per scan: a live view of the clearance the mission manager logs.\nimport { Input } from \"./types\";\n\nexport const inputs = [\"/scan/front\"];\nexport const output = \"/studio_script/front_min_range\";\n\ntype Output = { min_range_m: number };\n\nexport default function script(event: Input<\"/scan/front\">): Output | undefined {\n  const scan = event.message;\n  let best = Infinity;\n  for (const r of scan.ranges) {\n    if (r >= scan.range_min && r <= scan.range_max && r < best) {\n      best = r;\n    }\n  }\n  return Number.isFinite(best) ? { min_range_m: best } : undefined;\n}\n"
+    },
+    "courier-goal-distance": {
+      "name": "goal_distance",
+      "sourceCode": "// Straight-line distance from the AMCL pose to the current mission goal. The goal comes from the\n// mission manager's \"goal <i>: (<x>, <y>) attempt <n>\" log line, so no action topics are needed.\nimport { Input } from \"./types\";\n\nexport const inputs = [\"/rosout\", \"/amcl_pose\"];\nexport const output = \"/studio_script/goal_distance\";\n\ntype Output = { distance_m: number; goal_index: number };\n\nconst GOAL_LINE = /goal (\\d+): \\((-?[\\d.]+), (-?[\\d.]+)\\)/;\nlet goal: { i: number; x: number; y: number } | undefined;\n\nexport default function script(\n  event: Input<\"/rosout\"> | Input<\"/amcl_pose\">,\n): Output | undefined {\n  const msg = event.message as any;\n  if (event.topic === \"/rosout\") {\n    if (msg.name === \"mission_manager\") {\n      const m = GOAL_LINE.exec(msg.msg);\n      if (m) {\n        goal = { i: Number(m[1]), x: Number(m[2]), y: Number(m[3]) };\n      } else if (msg.msg.includes(\"-> DONE\")) {\n        goal = undefined;\n      }\n    }\n    return undefined;\n  }\n  if (!goal) {\n    return undefined;\n  }\n  const p = msg.pose.pose.position;\n  return { distance_m: Math.hypot(goal.x - p.x, goal.y - p.y), goal_index: goal.i };\n}\n"
+    },
+    "courier-amcl-error": {
+      "name": "amcl_error",
+      "sourceCode": "// AMCL position error against the Gazebo ground truth (evaluation only, as in eval_utils.py).\n// The map frame is the Gazebo world shifted so that the robot starts at the origin.\nimport { Input } from \"./types\";\n\nexport const inputs = [\"/ground_truth/pose\", \"/amcl_pose\"];\nexport const output = \"/studio_script/amcl_error\";\n\ntype Output = { error_m: number };\n\nconst MAP_ORIGIN_IN_WORLD = [3.0, -3.0];\nlet truth: { x: number; y: number } | undefined;\n\nexport default function script(\n  event: Input<\"/ground_truth/pose\"> | Input<\"/amcl_pose\">,\n): Output | undefined {\n  const msg = event.message as any;\n  if (event.topic === \"/ground_truth/pose\") {\n    // Link poses share the topic; only the model pose has the world as parent frame.\n    if (msg.header.frame_id === \"world_demo\") {\n      const t = msg.transform.translation;\n      truth = { x: t.x - MAP_ORIGIN_IN_WORLD[0], y: t.y - MAP_ORIGIN_IN_WORLD[1] };\n    }\n    return undefined;\n  }\n  if (!truth) {\n    return undefined;\n  }\n  const p = msg.pose.pose.position;\n  return { error_m: Math.hypot(p.x - truth.x, p.y - truth.y) };\n}\n"
+    }
+  },
+  "playbackConfig": {
+    "speed": 1
+  },
+  "layout": {
+    "direction": "row",
+    "first": "3D!courier",
+    "second": {
+      "direction": "column",
+      "first": "Plot!speed",
+      "second": {
+        "direction": "column",
+        "first": "Plot!distances",
+        "second": "RosOut!mission",
+        "splitPercentage": 55
+      },
+      "splitPercentage": 30
+    },
+    "splitPercentage": 62
+  }
+}

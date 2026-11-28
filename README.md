@@ -23,6 +23,7 @@ alongside successes. Start with the [architecture and technical defense](docs/07
 
 - [About](#-about)
 - [Demo](#-demo)
+- [Foxglove replay](#-foxglove-replay)
 - [Quickstart](#-quickstart)
 - [Architecture](#-architecture)
 - [Milestones](#-milestones)
@@ -56,6 +57,58 @@ a thumbnail to watch on YouTube.
 |:-:|:-:|
 |[![Ground-up demo: clone, build, launch and run the courier mission](https://img.youtube.com/vi/takO3kDw5lE/hqdefault.jpg)](https://youtu.be/takO3kDw5lE)|[![Courier mission in RViz with an obstacle dropped onto the route](https://img.youtube.com/vi/L2wcketPHs0/hqdefault.jpg)](https://youtu.be/L2wcketPHs0)|
 |A fresh terminal clones the repository, builds it, launches the stack with `scripts/sim_up.sh mission rviz:=true`, drops a box onto leg 2 from a second pane, and prints the trial result: 6/6 goals, 204.6 s, no collision. Typing plays in real time and waiting is sped up 4–8x. Recorded by `scripts/record_demo_full.sh` in a nested Xephyr desktop; data in `data/raw/demo_full/`.|One full mission (6/6 goals, 196 s) with the same box dropped onto leg 2. Recorded from the RViz window by `scripts/record_demo.sh`; data in `data/raw/demo/`.|
+
+## 🦊 Foxglove replay
+
+One mission is also published as an MCAP bag, together with a Foxglove layout, so it can be
+replayed and inspected frame by frame without building the workspace or running the simulator.
+
+| File | Where |
+|---|---|
+|`courier_mission.mcap` (49 MB, 198 s, 98 798 messages)|[Latest release](https://github.com/thatsyogeshjjr/autonomous-courier-challenge/releases/latest) ([direct download](https://github.com/thatsyogeshjjr/autonomous-courier-challenge/releases/latest/download/courier_mission.mcap))|
+|`foxglove_layout.json`|[`ros2_ws/src/courier_bringup/config/foxglove_layout.json`](ros2_ws/src/courier_bringup/config/foxglove_layout.json)|
+
+**Open it**
+
+1. Install [Foxglove](https://foxglove.dev/download) (desktop app, or the web app at
+   app.foxglove.dev). Both need a free Foxglove account.
+2. **Open local file(s)** and pick `courier_mission.mcap`.
+3. In the layout menu (top right), **Import from file...** and pick `foxglove_layout.json`.
+
+**What the layout shows**
+
+| Panel | Content |
+|---|---|
+|3D, map frame|Saved map, local costmap, front lidar scan, AMCL pose with covariance and particle cloud, global plan (green), robot footprint|
+|Commanded velocity|`/cmd_vel` linear x (m/s) and angular z (rad/s)|
+|Distances (m)|Straight-line distance from the AMCL pose to the current goal, closest front lidar return, AMCL position error against the Gazebo ground truth|
+|Mission manager log|`/rosout` filtered to `mission_manager`: each goal sent, its result, and the trial summary|
+
+The three distance series are computed in Foxglove by short user scripts stored in the layout,
+from recorded topics only. The goal comes from the mission manager's `goal <i>: (<x>, <y>)` log
+line. Ground truth is used for evaluation only, with the same map offset as
+[`eval_utils.py`](ros2_ws/src/courier_bringup/courier_bringup/eval_utils.py).
+
+**The recorded run:** the baseline 6-goal mission with a box dropped onto leg 2 after goal 1 is
+sent. Result from the mission manager: 6/6 goals, 196.8 s, 52.5 m driven, minimum clearance
+0.285 m, no collision.
+
+**Record your own** (three terminals, each with the workspace sourced):
+
+```bash
+# 1: simulator, Nav2 and the mission
+scripts/sim_up.sh mission obstacles:=late:route_block trial_id:=foxglove log_dir:=data/raw/foxglove
+# 2: once the mission manager logs "goal 0"; Ctrl-C after "trial foxglove finished"
+ros2 bag record -s mcap -o courier_mission /clock /tf /tf_static /map /local_costmap/costmap \
+  /scan/front /scan/omni_2d /particle_cloud /plan /local_costmap/published_footprint \
+  /cmd_vel /odom /amcl_pose /ground_truth/pose /rosout
+# 3: once it logs "goal 1"
+python3 scripts/spawn_obstacles.py --set route_block
+```
+
+The `navigate_to_pose` action topics are left out on purpose: rosbag2 on Jazzy records them
+without a message schema, and Foxglove cannot decode them. That is why the distance to the goal
+is rebuilt from the log line instead of the action feedback.
 
 ## ⚡ Quickstart
 
@@ -155,7 +208,7 @@ minutes of wall-clock time including startup.
 |[`docs/`](docs)|Environment record and one document per milestone (`00`–`07`), with evidence in `docs/evidence/`|
 |[`docs/diagrams/`](docs/diagrams)|Graphviz sources (`.dot`) and rendered PNGs of every diagram; regenerate with `scripts/render_diagrams.sh`|
 |[`ros2_ws/src/courier_bringup/`](ros2_ws/src/courier_bringup)|The ROS 2 package: nodes, launch files, tests|
-|[`ros2_ws/src/courier_bringup/config/`](ros2_ws/src/courier_bringup/config)|Bridge, SLAM, Nav2, waypoint, obstacle and experiment parameters|
+|[`ros2_ws/src/courier_bringup/config/`](ros2_ws/src/courier_bringup/config)|Bridge, SLAM, Nav2, waypoint, obstacle and experiment parameters; RViz and Foxglove layouts|
 |[`ros2_ws/src/courier_bringup/launch/`](ros2_ws/src/courier_bringup/launch)|Launch entry points: bridge, sensors, mapping, nav, mission|
 |[`worlds/`](worlds), [`maps/`](maps)|Gazebo worlds and the saved map|
 |[`scripts/`](scripts)|Simulator control, trial runners and analysis|
